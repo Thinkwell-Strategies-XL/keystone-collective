@@ -35,7 +35,7 @@
     var by = function (k) { return H.apps.filter(function (a) { return a.kind === k; }); };
     var cards = Object.keys(KIND).map(function (k) {
       var all = by(k), waiting = all.filter(function (a) { return a.status === 'new' || a.status === 'in_review'; }).length;
-      return '<button type="button" class="hstat" data-go-kind="' + k + '" style="--c:' + KIND[k][1] + ';--t:' + KIND[k][2] + '"><span>' + esc(KIND[k][0]) + 's</span><b>' + all.length + '</b><small>' + waiting + ' waiting for review</small></button>';
+      return '<button type="button" class="hstat" data-go-kind="' + k + '" style="--c:' + KIND[k][1] + ';--t:' + KIND[k][2] + '"><span>' + esc(KIND[k][3]) + '</span><b>' + all.length + '</b><small>' + waiting + ' waiting for review</small></button>';
     }).join('');
     var openProjects = H.projects.filter(function (p) { return p.status === 'open'; }).length;
     var funded = H.projects.filter(function (p) { return p.status === 'funded'; }).length;
@@ -102,7 +102,7 @@
   function projectsView() {
     var used = {}; H.apps.forEach(function (a) { if (a.project_id) used[a.project_id] = (used[a.project_id] || 0) + 1; });
     var rows = H.projects.map(function (p) {
-      return '<tr><td class="name"><b>' + esc(p.title) + '</b>' + (p.sample ? ' <span class="hsample">Sample</span>' : '') + '<br><small>' + esc(p.host) + '</small></td><td>' + esc(p.area) + '</td><td>' + p.weeks + ' wk · ' + p.students + ' students</td><td>' + (used[p.id] || 0) + '</td><td>' + pill({ open: 'approved', funded: 'matched', draft: 'new', closed: 'declined' }[p.status] || 'new').replace(/>[^<]*</, '>' + esc({ open: 'Open', funded: 'Funded', draft: 'Draft', closed: 'Closed' }[p.status]) + '<') + '</td><td><button type="button" class="link" data-edit-project="' + esc(p.id) + '">Edit</button></td></tr>';
+      return '<tr><td class="name"><b>' + esc(p.title) + '</b>' + (p.sample ? ' <span class="hsample">Sample</span>' : '') + '<br><small>' + esc(p.host) + '</small></td><td data-l="Area">' + esc(p.area) + '</td><td data-l="Size">' + p.weeks + ' wk · ' + p.students + ' students</td><td data-l="Matched">' + (used[p.id] || 0) + '</td><td class="st">' + pill({ open: 'approved', funded: 'matched', draft: 'new', closed: 'declined' }[p.status] || 'new').replace(/>[^<]*</, '>' + esc({ open: 'Open', funded: 'Funded', draft: 'Draft', closed: 'Closed' }[p.status]) + '<') + '</td><td class="ed"><button type="button" class="link" data-edit-project="' + esc(p.id) + '">Edit</button></td></tr>';
     }).join('');
     var p = H.editProject;
     var form = p ? '<section class="hcard hpform"><div class="hcard-h"><h2>' + (p.id ? 'Edit project' : 'New project') + '</h2><button type="button" class="x" data-close-project aria-label="Close">×</button></div><div class="row">' +
@@ -156,7 +156,7 @@
     if (t.dataset.tab) { H.tab = t.dataset.tab; H.open = null; H.editProject = null; paint(); window.scrollTo(0, 0); return; }
     if (t.dataset.goKind) { H.tab = 'apps'; H.filter = { kind: t.dataset.goKind, status: 'open' }; paint(); return; }
     if (t.dataset.f) { H.filter[t.dataset.f] = t.dataset.v; H.open = null; paint(); return; }
-    if (t.dataset.open) { H.tab = 'apps'; H.open = t.dataset.open; paint(); var d = document.querySelector('.hdetail'); if (d && window.innerWidth < 1000) d.scrollIntoView({ block: 'start' }); return; }
+    if (t.dataset.open) { H.tab = 'apps'; H.open = t.dataset.open; paint(); var d = document.querySelector('.hdetail'); if (d && window.innerWidth <= 1100) d.scrollIntoView({ block: 'start' }); return; }
     if (t.hasAttribute('data-close')) { H.open = null; paint(); return; }
     if (t.id === 'hd-save') {
       var a = H.apps.find(function (x) { return x.id === t.dataset.id; }), m = document.getElementById('hd-msg');

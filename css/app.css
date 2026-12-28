@@ -71,8 +71,13 @@ legend{font-weight:700;font-size:14px;margin-bottom:10px;padding:0}
 .dash{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
 @media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
 .who-card{display:flex;align-items:center;gap:16px;padding:18px;border-radius:18px;background:var(--accs);margin-top:22px}
+.who-links{margin-left:auto;display:flex;gap:16px;flex-wrap:wrap}
+.who-card>div{min-width:0}
+[tabindex="-1"]:focus{outline:none}
+@media(max-width:560px){.who-card{flex-wrap:wrap}.who-card>div{flex:1}.who-links{margin-left:62px;width:100%}}
 .who-card .sq{width:46px;height:46px;border-radius:12px;background:var(--acc);flex:none}
 .app-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .next{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:n}
 .next li{display:flex;gap:12px;font-size:15px;counter-increment:n}
 .next li::before{content:counter(n);flex:none;width:26px;height:26px;border-radius:50%;background:var(--mist);display:grid;place-items:center;font-weight:800;font-size:13px}
+.who-links .link{font:700 14px/1.2 inherit;font-family:inherit}
