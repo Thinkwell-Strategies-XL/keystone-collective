@@ -8,7 +8,7 @@ const tick = c => `<svg width="15" height="15" viewBox="0 0 14 14" aria-hidden="
 // Pricing and the project bank are read from the database; these are the pilot defaults.
 let P = { projectFee: 4000, anchorFee: 12000, coordFee: 2500, stipend: 1000, foundingSlots: 10, foundingTaken: 0 };
 let projects = [];
-let sb = null, user = null, acctReady = false, me = null, apps = {}, notice = null;
+let sb = null, user = null, acctReady = false, me = null, apps = {}, notice = null, isHub = false;
 
 const TYPES = {
   company:    { label: 'Company',         acc: 'var(--clay)', accs: 'var(--clays)', dark: false, org: 'Company name' },
@@ -90,6 +90,7 @@ const F = {
 const norm = s => { s.fields = (s.fields || []).map(([id, label, type, req, ph, opts]) => ({ id, label, type, req: !!req, ph: ph || '', opts })); };
 for (const f of Object.values(F)) f.steps.forEach(norm);
 JOIN.steps.forEach(norm);
+window.KC_FLOWS = F;
 
 // ---- State (drafts stay on this device until sent) ----
 let st = { route: 'home', step: {}, a: { join: {}, company: {}, university: {}, community: {}, student: {} } };
@@ -98,7 +99,7 @@ const loadDraft = () => { try { const d = JSON.parse(localStorage.getItem('kc-dr
 const saveDraft = () => { try { const a = Object.assign({}, st.a, { join: Object.assign({}, st.a.join, { password: '' }) }); localStorage.setItem('kc-drafts', JSON.stringify({ a, step: st.step })); } catch (e) {} };
 
 async function loadAccount() {
-  me = null; apps = {}; user = null;
+  me = null; apps = {}; user = null; isHub = false;
   if (sb) {
     try {
       const { data } = await sb.auth.getSession();
@@ -106,8 +107,10 @@ async function loadAccount() {
       if (user) {
         const { data: p } = await sb.from('profiles').select('type,name,email,org,title').eq('id', user.id).maybeSingle();
         if (p) me = { type: p.type, name: p.name, email: p.email, org: p.org, title: p.title || '' };
-        const { data: rows } = await sb.from('applications').select('ref,kind,status,created_at').order('created_at', { ascending: false });
+        const { data: rows } = await sb.from('applications').select('ref,kind,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false });
         (rows || []).forEach(r => { apps[r.ref] = { ref: r.ref, kind: r.kind, status: r.status, ts: Date.parse(r.created_at) }; });
+        const hub = await sb.from('admin_emails').select('email').limit(1);
+        isHub = !!(hub.data && hub.data.length);
       }
     } catch (e) {}
   }
@@ -166,7 +169,7 @@ function renderJoin(pre) {
   const s = JOIN.steps[0];
   const isEdit = !!me;
   const finishing = !!user && !me;
-  return shell(`<form class="panel" id="form" data-k="join" novalidate><h1 id="fh" tabindex="-1">${isEdit ? 'Your account' : finishing ? 'Finish your account' : esc(s.h)}</h1><p class="sub">${isEdit ? 'Update your details. Changing your organization type opens a different application.' : esc(s.sub)}</p><div class="body">${fieldsBlock('join', jf())}</div><div class="foot"><span class="status">${user ? 'Signed in as ' + esc(user.email) : 'Already have an account? <a href="#signin">Sign in</a>'}</span><button class="btn go dark" type="submit" id="next">${isEdit ? 'Save changes' : finishing ? 'Save and continue' : 'Create account'}</button></div><p class="status" id="err" role="alert" style="color:var(--err);margin:10px 0 0"></p></form>`,
+  return shell(`<form class="panel" id="form" data-k="join" novalidate><h1 id="fh" tabindex="-1">${isEdit ? 'Your account' : finishing ? 'Finish your account' : esc(s.h)}</h1><p class="sub">${isEdit ? 'Update your details. Changing your organization type opens a different application.' : esc(s.sub)}</p><div class="body">${fieldsBlock('join', jf())}</div><div class="ffoot"><span class="status">${user ? 'Signed in as ' + esc(user.email) : 'Already have an account? <a href="#signin">Sign in</a>'}</span><button class="btn go dark" type="submit" id="next">${isEdit ? 'Save changes' : finishing ? 'Save and continue' : 'Create account'}</button></div><p class="status" id="err" role="alert" style="color:var(--err);margin:10px 0 0"></p></form>`,
     `<div class="tip"><b>Why an account?</b>So you can save your application, come back to it and see where it stands.</div><div class="tip"><b>One account, one organization</b>Representing more than one? Tell the Hub team after you sign up.</div>`);
 }
 
@@ -176,7 +179,7 @@ function renderSignin() {
       <label class="fld" data-f="si-email" for="si-email"><span>Email <span class="req" aria-hidden="true">*</span></span><input id="si-email" type="email" autocomplete="email" required><span class="msg" role="alert"></span></label>
       <label class="fld" data-f="si-pw" for="si-pw"><span>Password <span class="req" aria-hidden="true">*</span></span><input id="si-pw" type="password" autocomplete="current-password" required><span class="msg" role="alert"></span></label>
     </div></div>
-    <div class="foot"><button type="button" class="back" id="forgot">Forgot your password?</button><button class="btn go dark" type="submit" id="next">Sign in</button></div>
+    <div class="ffoot"><button type="button" class="back" id="forgot">Forgot your password?</button><button class="btn go dark" type="submit" id="next">Sign in</button></div>
     <p class="status" id="err" role="alert" style="margin:10px 0 0;color:var(--err)">${notice ? esc(notice) : ''}</p></form>`,
     `<div class="tip"><b>New here?</b>Create an account for your organization in about a minute.<div style="margin-top:12px"><a class="btn sm dark" href="#join">Create account</a></div></div>`);
 }
@@ -186,7 +189,7 @@ function renderCheck(email) {
 function renderReset() {
   return shell(`<form class="panel" id="form" data-k="reset" novalidate><h1 id="fh" tabindex="-1">Choose a new password</h1>
     <div class="body"><label class="fld" data-f="np" for="np"><span>New password <span class="req" aria-hidden="true">*</span></span><input id="np" type="password" autocomplete="new-password" required><span class="msg" role="alert"></span></label></div>
-    <div class="foot"><span></span><button class="btn go dark" type="submit" id="next">Save password</button></div><p class="status" id="err" role="alert" style="margin:10px 0 0;color:var(--err)"></p></form>`);
+    <div class="ffoot"><span></span><button class="btn go dark" type="submit" id="next">Save password</button></div><p class="status" id="err" role="alert" style="margin:10px 0 0;color:var(--err)"></p></form>`);
 }
 
 function renderDash() {
@@ -198,7 +201,7 @@ function renderDash() {
   const rows = mine.map(a => `<div class="app-row"><div><b>${esc(fl.title)}</b><div class="status">Reference ${esc(a.ref)} · sent ${esc(new Date(a.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}</div></div><span class="pill" style="background:var(--suns);color:var(--sunk)">${esc(STATUS[a.status] || a.status)}</span></div>`).join('');
   return `<div class="wrap"><div class="dash"><div class="panel">
     <h1 id="fh" tabindex="-1">Welcome, ${esc(me.name.split(' ')[0])}</h1>
-    <div class="who-card"><span class="sq"></span><div><b>${esc(me.org)}</b><div class="status">${esc(t.label)} account · ${esc(me.email)}</div></div><span style="margin-left:auto;display:flex;gap:14px"><a class="link" href="#join">Edit</a><button type="button" class="link" id="signout">Sign out</button></span></div>
+    <div class="who-card"><span class="sq"></span><div><b>${esc(me.org)}</b><div class="status">${esc(t.label)} account · ${esc(me.email)}</div></div><span style="margin-left:auto;display:flex;gap:14px">${isHub ? '<a class="link" href="#hub">Hub workspace</a>' : ''}<a class="link" href="#join">Edit</a><button type="button" class="link" id="signout">Sign out</button></span></div>
     <h2 style="font-size:22px;margin:30px 0 6px">Your application</h2>
     ${rows || `<p class="status" style="margin:0 0 16px">${hasDraft ? `You are on step ${draftStep + 1} of ${fl.steps.length}.` : 'Not started yet. It takes about 5 minutes.'}</p>`}
     <div class="ctas" style="margin-top:18px"><a class="btn" style="background:var(--acc)${t.dark ? ';color:var(--ink)' : ''}" href="#${me.type}" id="startapp">${mine.length ? 'Start another' : hasDraft ? 'Continue application' : 'Start application'}</a></div>
@@ -222,7 +225,7 @@ function renderFlow(key) {
       <span class="pill" style="background:var(--accs)">${esc(c.label)} · ${esc(me.org)}</span>
       <h1 tabindex="-1" id="fh" style="margin-top:14px">${esc(s.h)}</h1>${s.sub ? `<p class="sub">${esc(s.sub)}</p>` : ''}
       <div class="body">${body}</div>
-      ${s.kind === 'done' ? '' : `<div class="foot">${i > 0 ? '<button type="button" class="back" id="back">Back</button>' : '<span class="status">Your answers are kept on this device until you send.</span>'}<button class="btn go${c.dark ? ' dk' : ''}" type="submit" id="next">${nextLbl}</button></div><p class="status" id="err" role="alert" style="margin:10px 0 0;color:var(--err)"></p>`}
+      ${s.kind === 'done' ? '' : `<div class="ffoot">${i > 0 ? '<button type="button" class="back" id="back">Back</button>' : '<span class="status">Your answers are kept on this device until you send.</span>'}<button class="btn go${c.dark ? ' dk' : ''}" type="submit" id="next">${nextLbl}</button></div><p class="status" id="err" role="alert" style="margin:10px 0 0;color:var(--err)"></p>`}
     </form><aside class="side">${fl.side.map(([t, d, soft]) => `<div class="tip${soft ? ' soft' : ''}"><b>${esc(t)}</b>${d}</div>`).join('')}<a class="back" href="#account" style="align-self:flex-start">Save and go to my account</a></aside></div></div>`;
 }
 
@@ -237,9 +240,10 @@ function render() {
   $('#acct').textContent = me ? 'My account' : user ? 'Finish account' : 'Create account';
   $('#acct').setAttribute('href', me ? '#account' : '#join');
   if (r === 'home') return;
-  const needs = r === 'account' || F[r] || r.startsWith('join') || r === 'signin';
+  const needs = r === 'account' || F[r] || r.startsWith('join') || r === 'signin' || r === 'hub';
   if (needs && !acctReady) { app.innerHTML = loading(); return; }
-  if (r === 'check') { app.innerHTML = renderCheck(st.checkEmail || 'your email'); }
+  if (r === 'hub') { if (!user) { location.hash = 'signin'; return; } if (!isHub) { app.innerHTML = shell('<div class="panel"><h1 id="fh" tabindex="-1">Hub team only</h1><p class="sub">This workspace is for the Keystone Collective Hub team.</p></div>'); return; } app.innerHTML = ''; window.KCHub && window.KCHub.render(app, sb); return; }
+  else if (r === 'check') { app.innerHTML = renderCheck(st.checkEmail || 'your email'); }
   else if (r === 'reset') { app.innerHTML = renderReset(); }
   else if (r === 'signin') { if (me) { location.hash = 'account'; return; } app.innerHTML = renderSignin(); }
   else if (r.startsWith('join')) { const pre = r.split('-')[1]; if (me && pre && me.type === pre && !st.a.join._edit) { location.hash = pre; return; } setAcc(app, st.a.join.type || pre || (me && me.type)); app.innerHTML = renderJoin(TYPES[pre] ? pre : ''); }
@@ -310,7 +314,7 @@ addEventListener('submit', async e => {
   const fl = F[key], i = st.step[key] || 0;
   if (fl.steps[i].kind === 'review') {
     b.disabled = true; b.textContent = 'Sending…';
-    const id = key.slice(0, 2).toUpperCase() + '-' + Date.now().toString(36).toUpperCase().slice(-6);
+    const id = ({ company: 'CP', university: 'UN', community: 'CM', student: 'ST' }[key]) + '-' + Date.now().toString(36).toUpperCase().slice(-6);
     const doc = { kind: key, ref: id, status: 'new', org: me.org, contact: { name: me.name, email: me.email }, answers: st.a[key], ts: Date.now() };
     if (key === 'company') doc.pricing = { tier: st.a.company.tier, fee: st.a.company.tier === 'anchor' ? P.anchorFee : P.projectFee, coordFee: P.coordFee, stipend: P.stipend };
     const { error } = await sb.from('applications').insert({ ref: id, kind: key, org: me.org, answers: st.a[key], pricing: doc.pricing || null });
@@ -362,7 +366,7 @@ addEventListener('change', e => { const f = e.target.closest('#form'); if (!f) r
 
 function route() {
   const h = location.hash.slice(1);
-  const app = ['account', 'join', 'signin', 'check', 'reset'].includes(h) || h.startsWith('join-') || F[h];
+  const app = ['account', 'join', 'signin', 'check', 'reset', 'hub'].includes(h) || h.startsWith('join-') || F[h];
   if (!h.startsWith('join') && st.a.join._edit) { st.a.join = {}; }
   if (app) { st.route = h; go(); }
   else { st.route = 'home'; render(); if (h && h !== 'home') { const el = document.getElementById(h); el && el.scrollIntoView(); } else scrollTo({ top: 0 }); }
