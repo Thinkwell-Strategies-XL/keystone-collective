@@ -8,7 +8,7 @@ const tick = c => `<svg width="15" height="15" viewBox="0 0 14 14" aria-hidden="
 // Pricing and the project bank are read from the database; these are the pilot defaults.
 let P = { projectFee: 4000, anchorFee: 12000, coordFee: 2500, stipend: 1000, foundingSlots: 10, foundingTaken: 0 };
 let projects = [];
-let sb = null, user = null, acctReady = false, me = null, apps = {}, notice = null, isHub = false;
+let gOK = false, sb = null, user = null, acctReady = false, me = null, apps = {}, notice = null, isHub = false;
 
 const TYPES = {
   company:    { label: 'Company',         acc: 'var(--clay)', accs: 'var(--clays)', dark: false, org: 'Company name' },
@@ -163,19 +163,28 @@ const setAcc = (el, t) => { const c = TYPES[t] || { acc: 'var(--clay)', accs: 'v
 const shell = (inner, side) => `<div class="wrap"><div class="fgrid"><div>${inner}</div><aside class="side">${side || ''}</aside></div></div>`;
 const loading = () => `<div class="wrap"><div class="panel"><p class="status">Loading your account…</p></div></div>`;
 
+const GICON = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+const googleBlock = (verb) => gOK && !user ? `<button type="button" class="gbtn" id="google">${GICON}<span>${verb} with Google</span></button><div class="or"><span>or use your email</span></div>` : '';
+const pwField = (val) => `<label class="fld pwf" data-f="password" for="f-join-password"><span>Choose a password <span class="req" aria-hidden="true">*</span></span><span class="pw"><input id="f-join-password" type="password" value="${esc(val || '')}" autocomplete="new-password" aria-required="true" aria-describedby="pw-hint"><button type="button" class="pwt" data-pw="f-join-password" aria-label="Show password">Show</button></span><span class="hint" id="pw-hint">At least 8 characters.</span><span class="msg" role="alert"></span></label>`;
 function renderJoin(pre) {
   if (pre && !st.a.join.type) st.a.join.type = pre;
   if (me && !st.a.join._edit) { st.a.join = Object.assign({}, me, { _edit: 1 }); }
-  const s = JOIN.steps[0];
-  const isEdit = !!me;
-  const finishing = !!user && !me;
-  return shell(`<form class="panel" id="form" data-k="join" novalidate><h1 id="fh" tabindex="-1">${isEdit ? 'Your account' : finishing ? 'Finish your account' : esc(s.h)}</h1><p class="sub">${isEdit ? 'Update your details. Changing your organization type opens a different application.' : esc(s.sub)}</p><div class="body">${fieldsBlock('join', jf())}</div><div class="ffoot"><span class="status">${user ? 'Signed in as ' + esc(user.email) : 'Already have an account? <a href="#signin">Sign in</a>'}</span><button class="btn go dark" type="submit" id="next">${isEdit ? 'Save changes' : finishing ? 'Save and continue' : 'Create account'}</button></div><p class="status" id="err" role="alert" style="color:var(--err);margin:10px 0 0"></p></form>`,
-    `<div class="tip"><b>Why an account?</b>So you can save your application, come back to it and see where it stands.</div><div class="tip"><b>One account, one organization</b>Representing more than one? Tell the Hub team after you sign up.</div>`);
+  const isEdit = !!me, finishing = !!user && !me;
+  if (finishing && !st.a.join.name) { const m = user.user_metadata || {}; st.a.join.name = m.full_name || m.name || ''; }
+  const fs = Object.fromEntries(jf().map(f => [f.id, f]));
+  const fld = id => fs[id] ? fieldHTML('join', fs[id]) : '';
+  const h = isEdit ? 'Your account' : finishing ? 'Finish your account' : 'Create your account';
+  const sub = isEdit ? 'Update your details. Changing your organization type opens a different application.' : finishing ? 'Two quick details, then we open the right application for you.' : 'Takes about a minute. Then we open the right application for you.';
+  const body = `${isEdit ? '' : googleBlock('Sign up')}${fld('type')}<div class="grid2">${fld('name')}${fld('email')}</div><div class="grid2">${fld('org')}${fld('title')}</div>${fs.password ? pwField(st.a.join.password) : ''}`;
+  const foot = `<div class="ffoot auth-foot"><button class="btn go dark" type="submit" id="next">${isEdit ? 'Save changes' : finishing ? 'Save and continue' : 'Create account'}</button><span class="status">${user ? 'Signed in as <b>' + esc(user.email) + '</b>' : 'Already have an account? <a href="#signin">Sign in</a>'}</span></div>`;
+  const side = isEdit ? `<div class="tip"><b>One account, one organization</b>Representing more than one? Tell the Hub team at <a href="mailto:support@thinkwellstrategies.com">support@thinkwellstrategies.com</a>.</div>`
+    : `<div class="tip steps3"><b>How it works</b><ol><li class="on"><span>1</span><div><b>Create your account</b>About a minute.</div></li><li><span>2</span><div><b>Send your application</b>5 to 10 minutes. It saves as you go.</div></li><li><span>3</span><div><b>Hear from a person</b>The Hub team replies in 3 to 10 business days.</div></li></ol></div><div class="tip"><b>One account, one organization</b>Representing more than one? Tell the Hub team after you sign up.</div>`;
+  return shell(`<form class="panel auth" id="form" data-k="join" novalidate>${isEdit ? '' : `<p class="eyebrow">Step 1 of 2${finishing ? ' · Almost done' : ''}</p>`}<h1 id="fh" tabindex="-1">${h}</h1><p class="sub">${sub}</p><div class="body">${body}</div>${foot}<p class="status" id="err" role="alert" style="color:var(--err);margin:12px 0 0"></p></form>`, side);
 }
 
 function renderSignin() {
-  return shell(`<form class="panel" id="form" data-k="signin" novalidate><h1 id="fh" tabindex="-1">Sign in</h1><p class="sub">Welcome back. Pick up where you left off.</p>
-    <div class="body"><div class="row">
+  return shell(`<form class="panel auth" id="form" data-k="signin" novalidate><h1 id="fh" tabindex="-1">Sign in</h1><p class="sub">Welcome back. Pick up where you left off.</p>
+    <div class="body">${googleBlock('Continue')}<div class="grid2 one">
       <label class="fld" data-f="si-email" for="si-email"><span>Email <span class="req" aria-hidden="true">*</span></span><input id="si-email" type="email" autocomplete="email" required><span class="msg" role="alert"></span></label>
       <label class="fld" data-f="si-pw" for="si-pw"><span>Password <span class="req" aria-hidden="true">*</span></span><input id="si-pw" type="password" autocomplete="current-password" required><span class="msg" role="alert"></span></label>
     </div></div>
@@ -239,6 +248,7 @@ function render() {
   document.body.classList.toggle('in-app', r !== 'home');
   $('#acct').textContent = me ? 'My account' : user ? 'Finish account' : 'Create account';
   $('#acct').setAttribute('href', me ? '#account' : '#join');
+  const sl = $('#signinL'); if (sl) sl.hidden = !!user;
   if (r === 'home') return;
   const needs = r === 'account' || F[r] || r.startsWith('join') || r === 'signin' || r === 'hub';
   if (needs && !acctReady) { app.innerHTML = loading(); return; }
@@ -298,7 +308,7 @@ addEventListener('submit', async e => {
     const j = st.a.join, label = b.textContent;
     b.disabled = true; b.textContent = 'Saving…';
     if (!user) {
-      const { data, error } = await sb.auth.signUp({ email: j.email, password: j.password, options: { data: { type: j.type, name: j.name, org: j.org, title: j.title || '' }, emailRedirectTo: location.origin + location.pathname + '#account' } });
+      const { data, error } = await sb.auth.signUp({ email: j.email, password: j.password, options: { data: { type: j.type, name: j.name, org: j.org, title: j.title || '' }, emailRedirectTo: location.origin + location.pathname } });
       if (error) { fail(error.message, label); return; }
       st.a.join = {}; saveDraft();
       if (data.session) { await loadAccount(); location.hash = 'account'; }
@@ -347,6 +357,8 @@ addEventListener('submit', async e => {
 });
 addEventListener('click', async e => {
   const t = e.target.closest('button,a'); if (!t) return;
+  if (t.dataset.pw) { const i = document.getElementById(t.dataset.pw); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? 'Hide' : 'Show'; t.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); return; }
+  if (t.id === 'google' && sb) { const f = $('#form'); if (f) readStep(f.dataset.k); saveDraft(); t.disabled = true; const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) { t.disabled = false; const e = $('#err'); if (e) e.textContent = error.message; } return; }
   if (t.id === 'signout' && sb) { await sb.auth.signOut(); me = null; user = null; apps = {}; location.hash = 'main'; render(); return; }
   if (t.id === 'forgot' && sb) {
     const email = $('#si-email').value.trim(), errBox = $('#err');
@@ -364,8 +376,11 @@ addEventListener('click', async e => {
 addEventListener('input', e => { const f = e.target.closest('#form'); if (!f) return; readStep(f.dataset.k); const box = e.target.closest('.bad'); if (box) { box.classList.remove('bad'); const m = box.querySelector('.msg'); if (m) m.textContent = ''; } });
 addEventListener('change', e => { const f = e.target.closest('#form'); if (!f) return; readStep(f.dataset.k); if (f.dataset.k === 'join' && e.target.type === 'radio') { setAcc($('#app'), st.a.join.type); const l = document.querySelector('[data-f="org"] > span'); if (l) l.innerHTML = esc(TYPES[st.a.join.type].org) + ' <span class="req" aria-hidden="true">*</span>'; } });
 
+const AUTH_RE = /(^|&)(access_token|error_description|error_code)=/;
+let authReturn = AUTH_RE.test(location.hash.slice(1)) ? new URLSearchParams(location.hash.slice(1)) : null;
 function route() {
   const h = location.hash.slice(1);
+  if (AUTH_RE.test(h)) { if (!authReturn) authReturn = new URLSearchParams(h); st.route = 'account'; render(); return; }
   const app = ['account', 'join', 'signin', 'check', 'reset', 'hub'].includes(h) || h.startsWith('join-') || F[h];
   if (!h.startsWith('join') && st.a.join._edit) { st.a.join = {}; }
   if (app) { st.route = h; go(); }
@@ -384,6 +399,7 @@ const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(
     const cfg = window.KC_CONFIG || {};
     if (window.supabase && cfg.url && cfg.key) sb = window.supabase.createClient(cfg.url, cfg.key);
     if (sb) {
+      timeout(fetch(cfg.url + '/auth/v1/settings', { headers: { apikey: cfg.key } }).then(r => r.json()), 6000).then(s => { gOK = !!(s && s.external && s.external.google); if (gOK && ['join', 'signin'].includes(st.route.split('-')[0])) render(); }).catch(() => {});
       sb.auth.onAuthStateChange((ev) => {
         if (ev === 'PASSWORD_RECOVERY') { location.hash = 'reset'; return; }
         if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(async () => { await loadAccount(); render(); }, 0);
@@ -395,6 +411,14 @@ const timeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(
   } catch (e) {}
   await timeout(loadAccount(), 8000);
   acctReady = true;
+  if (authReturn) {
+    const ret = authReturn; authReturn = null;
+    if (ret.get('error_description')) { notice = 'That link has expired or was already used. Sign in below, or use "Forgot your password?" to get a new link.'; location.hash = 'signin'; }
+    else if (ret.get('type') === 'recovery') location.hash = 'reset';
+    else location.hash = me ? 'account' : user ? 'join' : 'signin';
+    history.replaceState(null, '', location.pathname + location.hash);
+    return;
+  }
   render();
 })();
 }

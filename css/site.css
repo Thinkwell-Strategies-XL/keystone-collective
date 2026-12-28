@@ -291,3 +291,8 @@ legend{font-weight:700;font-size:15px;margin-bottom:10px;padding:0}
 .doors .types a b{font-size:16px}.doors .types a span{font-size:13px;color:var(--mute)}
 .doors .types a i{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:800;color:var(--c);transition:transform .2s}
 .doors .types a:hover i{transform:translate(4px,-50%)}
+
+.hacts{display:flex;align-items:center;gap:18px;margin-left:auto}
+.signin-l{font-size:15px;font-weight:700;color:var(--ink);text-decoration:none}
+.signin-l:hover{color:var(--clay)}
+.signin-l[hidden]{display:none}
