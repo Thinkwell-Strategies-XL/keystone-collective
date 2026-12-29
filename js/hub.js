@@ -12,7 +12,7 @@
   var RUBRIC = [['problem', 'Clear problem'], ['need', 'Real community need'], ['contact', 'Weekly contact named'], ['safe', 'Safe setting'], ['finish', 'Finishable in one term']];
   var PRICING = [['projectFee', 'Project membership, per year', 'money'], ['anchorFee', 'Anchor membership, per year', 'money'], ['coordFee', 'Coordination fee, per project', 'money'], ['stipend', 'Stipend, per student', 'money'], ['foundingSlots', 'Founding partner spots', 'int'], ['foundingTaken', 'Founding spots taken', 'int']];
 
-  var H = { sb: null, tab: 'overview', apps: [], projects: [], pricing: {}, filter: { kind: '', status: 'open' }, open: null, loaded: false, msg: '' };
+  var H = { sb: null, tab: 'overview', apps: [], projects: [], pricing: {}, team: [], me: '', role: 'regional', filter: { kind: '', status: 'open' }, open: null, loaded: false, msg: '' };
 
   function pill(st) { var c = STATUS_C[st] || STATUS_C.new; return '<span class="hpill" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(STATUS_L[st] || st) + '</span>'; }
   function kindTag(k) { var d = KIND[k] || ['?', 'var(--ink)', 'var(--mist)']; return '<span class="hkind" style="--c:' + d[1] + ';--t:' + d[2] + '">' + esc(d[0]) + '</span>'; }
@@ -22,8 +22,14 @@
     var r = await Promise.all([
       sb.from('applications').select('id,ref,kind,status,org,answers,pricing,score,rubric,hub_notes,project_id,created_at,updated_at,profiles(name,email,title)').order('created_at', { ascending: false }),
       sb.from('projects').select('*').order('created_at'),
-      sb.from('settings').select('value').eq('key', 'pricing').maybeSingle()
+      sb.from('settings').select('value').eq('key', 'pricing').maybeSingle(),
+      sb.from('admin_emails').select('email,role,name,region,added_at').order('added_at'),
+      sb.auth.getUser()
     ]);
+    H.team = r[3].data || [];
+    H.me = ((r[4].data && r[4].data.user && r[4].data.user.email) || '').toLowerCase();
+    var mine = H.team.find(function (x) { return x.email === H.me; });
+    H.role = mine ? mine.role : 'regional';
     if (r[0].error) { H.msg = r[0].error.message; }
     H.apps = r[0].data || []; H.projects = r[1].data || []; H.pricing = (r[2].data && r[2].data.value) || {};
     H.loaded = true;
@@ -44,7 +50,7 @@
       '<div class="hstats">' + cards + '</div>' +
       '<div class="hgrid2"><section class="hcard"><div class="hcard-h"><h2>Needs review</h2><button type="button" class="link" data-tab="apps">See all</button></div>' +
       (recent ? '<div class="htable">' + recent + '</div>' : '<p class="muted pad">Nothing waiting. New applications land here.</p>') + '</section>' +
-      '<section class="hcard"><div class="hcard-h"><h2>Project bank</h2><button type="button" class="link" data-tab="projects">Manage</button></div><div class="hbig"><div><b>' + openProjects + '</b><span>open for sponsors</span></div><div><b>' + funded + '</b><span>funded</span></div></div></section></div>';
+      '<section class="hcard"><div class="hcard-h"><h2>Projects and teams</h2><button type="button" class="link" data-tab="projects">Manage</button></div><div class="hbig"><div><b>' + openProjects + '</b><span>open for sponsors</span></div><div><b>' + funded + '</b><span>funded</span></div><div><b>' + H.apps.filter(function (a) { return a.kind === 'student' && a.project_id; }).length + '</b><span>students on teams</span></div><div><b>' + H.apps.filter(function (a) { return a.kind === 'student' && !a.project_id && a.status !== 'declined' && a.status !== 'withdrawn'; }).length + '</b><span>in the student pool</span></div></div><button type="button" class="link pad" data-tab="teams">See teams</button></section></div>';
   }
 
   function row(a) {
@@ -119,24 +125,64 @@
   }
 
   function pricingView() {
-    var P = H.pricing;
-    return '<div class="hhead"><div><h1>Pricing</h1><p class="muted">Every price on the site and in the company application comes from here. Changes show right away.</p></div></div>' +
+    var P = H.pricing, own = H.role === 'owner';
+    return '<div class="hhead"><div><h1>Pricing</h1><p class="muted">Every price on the site and in the company application comes from here.' + (own ? ' Changes show right away.' : '') + '</p></div></div>' +
+      (own ? '' : '<p class="hnote">View only. Pricing changes go through Jayden or Jon.</p>') +
       '<section class="hcard pad2"><div class="row">' + PRICING.map(function (f) {
-        return '<label class="fld"><span>' + esc(f[1]) + '</span><input id="pr-' + f[0] + '" type="number" min="0" step="' + (f[2] === 'money' ? '50' : '1') + '" value="' + esc(P[f[0]] != null ? P[f[0]] : '') + '"></label>';
-      }).join('') + '</div><div class="hsave"><button type="button" class="btn dark" id="pr-save">Save pricing</button><span class="status" id="pr-msg" role="status"></span></div></section>';
+        return '<label class="fld"><span>' + esc(f[1]) + '</span><input id="pr-' + f[0] + '" type="number" min="0" step="' + (f[2] === 'money' ? '50' : '1') + '" value="' + esc(P[f[0]] != null ? P[f[0]] : '') + '"' + (own ? '' : ' disabled') + '></label>';
+      }).join('') + '</div>' + (own ? '<div class="hsave"><button type="button" class="btn dark" id="pr-save">Save pricing</button><span class="status" id="pr-msg" role="status"></span></div>' : '') + '</section>';
+  }
+
+  function person(a, sub) {
+    var w = a.profiles || {};
+    return '<button type="button" class="hperson" data-open="' + a.id + '"><span class="hav" style="--c:' + KIND[a.kind][1] + ';--t:' + KIND[a.kind][2] + '">' + esc((w.name || a.org || '?').trim().charAt(0).toUpperCase()) + '</span><span><b>' + esc(w.name || a.org) + '</b><small>' + esc(sub) + '</small></span>' + pill(a.status) + '</button>';
+  }
+  function teamsView() {
+    var by = function (pid, k) { return H.apps.filter(function (a) { return a.project_id === pid && a.kind === k; }); };
+    var live = H.projects.filter(function (p) { return p.status !== 'closed'; });
+    var cards = live.map(function (p) {
+      var host = H.apps.find(function (a) { return a.ref === p.source_ref; }) || by(p.id, 'community')[0];
+      var spons = by(p.id, 'company'), studs = by(p.id, 'student'), need = p.students || 3;
+      var ans = function (a, k) { return (a.answers || {})[k] || ''; };
+      var slots = ''; for (var i = studs.length; i < need; i++) slots += '<div class="hslot">Open student seat</div>';
+      return '<section class="hcard hteam"><div class="hcard-h"><div><h2>' + esc(p.title) + (p.sample ? ' <span class="hsample">Sample</span>' : '') + '</h2><p class="muted" style="margin:2px 0 0">' + esc(p.area) + ' · ' + p.weeks + ' weeks</p></div>' + pill({ open: 'approved', funded: 'matched', draft: 'new' }[p.status] || 'new').replace(/>[^<]*</, '>' + esc({ open: 'Open', funded: 'Funded', draft: 'Draft' }[p.status] || p.status) + '<') + '</div>' +
+        '<div class="hteam-b"><div><h3>Host</h3>' + (host ? person(host, host.org) : '<div class="hslot">' + esc(p.host) + '</div>') + '</div>' +
+        '<div><h3>Sponsor</h3>' + (spons.length ? spons.map(function (a) { return person(a, a.org); }).join('') : '<div class="hslot">No sponsor yet</div>') + '</div>' +
+        '<div><h3>Students <span class="muted">' + studs.length + ' of ' + need + '</span></h3>' + studs.map(function (a) { return person(a, [ans(a, 'major'), ans(a, 'year')].filter(Boolean).join(' · ') || a.org); }).join('') + slots + '</div></div></section>';
+    }).join('');
+    var free = H.apps.filter(function (a) { return a.kind === 'student' && !a.project_id && a.status !== 'declined' && a.status !== 'withdrawn'; });
+    var pool = '<section class="hcard"><div class="hcard-h"><div><h2>Student pool</h2><p class="muted" style="margin:2px 0 0">' + free.length + ' not on a team yet</p></div></div><div class="hpool">' + (free.map(function (a) { return person(a, [a.org, (a.answers || {}).track].filter(Boolean).join(' · ')); }).join('') || '<p class="muted pad">Every active student is on a team.</p>') + '</div></section>';
+    return '<div class="hhead"><div><h1>Teams</h1><p class="muted">Every project with its host, sponsor and students. Open a person to review or match them.</p></div></div>' + (cards || '<p class="muted">No projects yet. Add one in the project bank.</p>') + pool;
+  }
+
+  function accessView() {
+    var own = H.role === 'owner';
+    var rows = H.team.map(function (m) {
+      var self = m.email === H.me;
+      return '<tr><td class="name"><b>' + esc(m.name || m.email.split('@')[0]) + (self ? ' <span class="muted">(you)</span>' : '') + '</b><br><small>' + esc(m.email) + '</small></td><td data-l="Role">' + (m.role === 'owner' ? 'Owner' : 'Regional admin') + '</td><td data-l="Region">' + esc(m.region === 'louisville' ? 'Louisville' : m.region) + '</td><td class="ed">' +
+        (own && !self ? '<button type="button" class="link" data-role="' + esc(m.email) + '" data-to="' + (m.role === 'owner' ? 'regional' : 'owner') + '">' + (m.role === 'owner' ? 'Make regional' : 'Make owner') + '</button> <button type="button" class="link danger" data-remove="' + esc(m.email) + '">Remove</button>' : '') + '</td></tr>';
+    }).join('');
+    var add = own ? '<section class="hcard hpform"><div class="hcard-h"><h2>Add someone</h2></div><div class="row">' +
+      '<label class="fld"><span>Name</span><input id="ta-name" autocomplete="off" placeholder="e.g. Sam Rivera"></label>' +
+      '<label class="fld"><span>Email</span><input id="ta-email" type="email" autocomplete="off" placeholder="name@example.org"></label>' +
+      '<label class="fld"><span>Role</span><select id="ta-role"><option value="regional">Regional admin</option><option value="owner">Owner</option></select></label></div>' +
+      '<p class="hint">They get access once they sign up on the site with this email and confirm it.</p>' +
+      '<div class="hsave"><button type="button" class="btn dark" id="ta-add">Add to the Hub team</button><span class="status" id="ta-msg" role="status"></span></div></section>' : '<p class="hnote">Only owners can add or remove people.</p>';
+    return '<div class="hhead"><div><h1>Team access</h1><p class="muted"><b>Regional admins</b> can review, score, approve and match applications, and manage projects and teams. <b>Owners</b> can also change pricing and who has access.</p></div></div>' + add +
+      '<section class="hcard"><div class="scroll"><table class="ht"><thead><tr><th>Person</th><th>Role</th><th>Region</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
   }
 
   /* ---------- Shell ---------- */
-  var TABS = [['overview', 'Overview'], ['apps', 'Applications'], ['projects', 'Project bank'], ['pricing', 'Pricing']];
+  var TABS = [['overview', 'Overview'], ['apps', 'Applications'], ['teams', 'Teams'], ['projects', 'Project bank'], ['pricing', 'Pricing'], ['access', 'Team access']];
   function shell(inner) {
     var waiting = H.apps.filter(function (a) { return a.status === 'new' || a.status === 'in_review'; }).length;
-    return '<div class="hub"><nav class="hnav" aria-label="Hub team">' + '<p class="hnav-h">Hub team</p>' + TABS.map(function (t) {
+    return '<div class="hub"><nav class="hnav" aria-label="Hub team">' + '<p class="hnav-h">Hub team<span>' + (H.role === 'owner' ? 'Owner' : 'Regional admin') + ' · Louisville</span></p>' + TABS.map(function (t) {
       return '<button type="button" data-tab="' + t[0] + '"' + (H.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === 'apps' && waiting ? '<span class="hcount">' + waiting + '</span>' : '') + '</button>';
     }).join('') + '<a class="hback" href="#account">← My account</a></nav><div class="hmain">' + (H.msg ? '<p class="note">' + esc(H.msg) + '</p>' : '') + inner + '</div></div>';
   }
   function paint() {
     var el = document.getElementById('app'); if (!el || location.hash !== '#hub') return;
-    var v = H.tab === 'apps' ? appsView() : H.tab === 'projects' ? projectsView() : H.tab === 'pricing' ? pricingView() : overview();
+    var v = H.tab === 'apps' ? appsView() : H.tab === 'teams' ? teamsView() : H.tab === 'projects' ? projectsView() : H.tab === 'pricing' ? pricingView() : H.tab === 'access' ? accessView() : overview();
     el.innerHTML = shell(v);
   }
 
@@ -156,7 +202,7 @@
     if (t.dataset.tab) { H.tab = t.dataset.tab; H.open = null; H.editProject = null; paint(); window.scrollTo(0, 0); return; }
     if (t.dataset.goKind) { H.tab = 'apps'; H.filter = { kind: t.dataset.goKind, status: 'open' }; paint(); return; }
     if (t.dataset.f) { H.filter[t.dataset.f] = t.dataset.v; H.open = null; paint(); return; }
-    if (t.dataset.open) { H.tab = 'apps'; H.open = t.dataset.open; paint(); var d = document.querySelector('.hdetail'); if (d && window.innerWidth <= 1100) d.scrollIntoView({ block: 'start' }); return; }
+    if (t.dataset.open) { if (H.tab !== 'apps' && H.tab !== 'overview') H.filter = { kind: '', status: '' }; H.tab = 'apps'; H.open = t.dataset.open; paint(); var d = document.querySelector('.hdetail'); if (d && window.innerWidth <= 1100) d.scrollIntoView({ block: 'start' }); return; }
     if (t.hasAttribute('data-close')) { H.open = null; paint(); return; }
     if (t.id === 'hd-save') {
       var a = H.apps.find(function (x) { return x.id === t.dataset.id; }), m = document.getElementById('hd-msg');
@@ -194,6 +240,27 @@
       if (rr.error || !rr.data) { mm.style.color = 'var(--err)'; mm.textContent = rr.error ? rr.error.message : 'Not saved.'; return; }
       if (p.id) Object.assign(H.projects.find(function (x) { return x.id === p.id; }), rr.data); else H.projects.push(rr.data);
       H.editProject = null; paint(); return;
+    }
+    if (t.id === 'ta-add') {
+      var tm = document.getElementById('ta-msg'), em = document.getElementById('ta-email').value.trim().toLowerCase(), nm = document.getElementById('ta-name').value.trim(), rl = document.getElementById('ta-role').value;
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { tm.style.color = 'var(--err)'; tm.textContent = 'Enter a valid email.'; return; }
+      if (H.team.some(function (x) { return x.email === em; })) { tm.style.color = 'var(--err)'; tm.textContent = 'That email is already on the Hub team.'; return; }
+      t.disabled = true;
+      var ra = await sb.from('admin_emails').insert({ email: em, name: nm, role: rl, region: 'louisville', added_by: H.me }).select('email,role,name,region,added_at').maybeSingle();
+      t.disabled = false;
+      if (ra.error || !ra.data) { tm.style.color = 'var(--err)'; tm.textContent = ra.error ? ra.error.message : 'Not added.'; return; }
+      H.team.push(ra.data); paint(); return;
+    }
+    if (t.dataset.role) {
+      var rr2 = await sb.from('admin_emails').update({ role: t.dataset.to }).eq('email', t.dataset.role).select('email').maybeSingle();
+      if (!rr2.error && rr2.data) H.team.find(function (x) { return x.email === t.dataset.role; }).role = t.dataset.to;
+      paint(); return;
+    }
+    if (t.dataset.remove) {
+      if (t.dataset.confirm !== '1') { t.dataset.confirm = '1'; t.textContent = 'Confirm remove'; return; }
+      var rd = await sb.from('admin_emails').delete().eq('email', t.dataset.remove).select('email');
+      if (!rd.error && rd.data && rd.data.length) H.team = H.team.filter(function (x) { return x.email !== t.dataset.remove; });
+      paint(); return;
     }
     if (t.id === 'pr-save') {
       var v = Object.assign({}, H.pricing), mmm = document.getElementById('pr-msg');
