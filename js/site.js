@@ -44,8 +44,8 @@
   var PZ = {
     community: { n: 'Community', c: '#1F6F6A', soft: '#DFF0EC', h: 'Community groups bring the problem', bring: 'A real need and one person to meet the team each week.', get: 'A skilled team for a semester and the finished work. Always free.', without: 'The work has no purpose.', join: 'community', cta: 'Join as a community group' },
     company:   { n: 'Company', c: '#B94A2A', soft: '#F7E3DA', h: 'Companies fund and mentor', bring: 'The project budget and two mentors for about 2 hours a week.', get: 'A team they have watched work, a hiring pipeline and an impact report.', without: 'There is no budget and no path to a job.', join: 'company', cta: 'Join as a company' },
-    campus:    { n: 'Campus', c: '#1D2433', soft: '#DCE9F4', h: 'Universities bring the talent', bring: 'Students, faculty and a classroom to learn in.', get: 'Placement data, employer ties and community hours they can report.', without: 'There is no one trained to do the work.', join: 'university', cta: 'Join as a university' },
-    student:   { n: 'Students', c: '#F4B740', soft: '#FDF1D6', h: 'Students build the work', bring: 'Skills, energy and about 8 hours a week for one semester.', get: 'A stipend or credit, a finished project, a reference and employer contacts.', without: 'Nothing gets built.', join: 'student', cta: 'Join as a student' }
+    campus:    { n: 'Campus', c: '#1D2433', soft: '#DCE9F4', h: 'Universities bring the talent', bring: 'Students, plus credit, faculty time, space or materials.', get: 'Placement data, employer ties and community hours they can report.', without: 'There is no one trained to do the work.', join: 'university', cta: 'Join as a university' },
+    student:   { n: 'Students', c: '#F4B740', soft: '#FDF1D6', h: 'Students build the work', bring: 'Skills, energy and about 5 to 10 hours a week for one semester.', get: 'A stipend or credit, a finished project, a reference and employer contacts.', without: 'Nothing gets built.', join: 'student', cta: 'Join as a student' }
   };
   var ORDER = ['community', 'company', 'campus', 'student'];
   var card = $('#card'), selected = null, lastFocus = null;
