@@ -1,6 +1,10 @@
-# Netlify settings: a plain static site, no build step.
+# Netlify settings: the landing page plus the React + Expo web app, built into _site.
 [build]
-  publish = "."
+  command = "bash netlify-build.sh"
+  publish = "_site"
+
+[build.environment]
+  NODE_VERSION = "22"
 
 [[headers]]
   for = "/*"
@@ -15,9 +19,8 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
-# The new React + Expo app lives in app/ and is built separately; don't serve its source files.
+# The web app is a single page: every /app/... address loads its index.html, and its router takes over.
 [[redirects]]
   from = "/app/*"
-  to = "/"
-  status = 404
-  force = true
+  to = "/app/index.html"
+  status = 200

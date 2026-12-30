@@ -23,7 +23,7 @@
     <nav class="nav" aria-label="Main">
       <a href="#why">Why</a><a href="#what">What we do</a><a href="#how">How it works</a><a href="#who">Who it's for</a><a href="#money">Where money goes</a>
     </nav>
-    <span class="hacts"><a class="signin-l" id="signinL" href="#signin">Sign in</a><a class="btn sm" id="acct" href="#join">Create account</a></span>
+    <span class="hacts"><a class="signin-l" id="signinL" href="app/sign-in">Sign in</a><a class="btn sm" id="acct" href="app/join">Create account</a></span>
   </div>
 </header>
 
@@ -37,7 +37,7 @@
       <p class="place">Louisville, Kentucky · Spring 2027 pilot</p>
       <h1><span class="ln">One project.</span> <span class="ln">Four partners.</span> <span class="ln hl">A stronger Louisville.</span></h1>
       <p class="lede">We connect the companies, universities, community groups and students who usually work apart, around one shared thing: a sponsored, semester-long project that solves a real problem in a Louisville neighborhood.</p>
-      <div class="ctas"><a class="btn" href="#join">Create an account <span class="ar" aria-hidden="true">→</span></a><a class="btn ghost" href="#why">Why it works</a></div>
+      <div class="ctas"><a class="btn" href="app/join">Create an account <span class="ar" aria-hidden="true">→</span></a><a class="btn ghost" href="#why">Why it works</a></div>
       <ul class="facts" aria-label="At a glance">
         <li><b>14</b><span>weeks per project</span></li>
         <li><b>2 to 4</b><span>students per team</span></li>
@@ -85,7 +85,7 @@
           <div><dt>They get</dt><dd id="card-get"></dd></div>
           <div><dt>Without them</dt><dd id="card-without"></dd></div>
         </dl>
-        <div class="card-foot"><button type="button" class="ib" data-step="-1" aria-label="Previous piece">←</button><button type="button" class="ib" data-step="1" aria-label="Next piece">→</button><a class="btn sm" id="card-cta" href="#join">Join</a></div>
+        <div class="card-foot"><button type="button" class="ib" data-step="-1" aria-label="Previous piece">←</button><button type="button" class="ib" data-step="1" aria-label="Next piece">→</button><a class="btn sm" id="card-cta" href="app/join">Join</a></div>
       </div>
     </div>
   </div>
@@ -154,10 +154,10 @@
   <div class="wrap">
     <div class="head2"><h2>Who it's for</h2><p class="lede">Create an account for your organization, and we open the right application for you.</p></div>
     <div class="fan rv">
-      <article class="role" style="--c:var(--clay);--r:-3deg"><div class="pic"><img src="img/mentor.jpg" alt="A company mentor reviewing a design with a student"></div><div class="rb"><h3>Companies</h3><dl><dt>You give</dt><dd>Funding for a project and about 2 hours a week from two mentors.</dd><dt>You get</dt><dd>A team you have watched work, a hiring pipeline and an impact report.</dd></dl><a class="btn sm" href="#join-company">Join as a company</a></div></article>
-      <article class="role" style="--c:var(--ink);--r:-1deg"><div class="pic"><img src="img/campus.jpg" alt="A brick university building with columns on an autumn day"></div><div class="rb"><h3>Universities</h3><dl><dt>You give</dt><dd>Students, plus what you already have: course credit, faculty time, space or materials.</dd><dt>You get</dt><dd>Placement and employer data you can report. No fee in year one; your in-kind support is your share.</dd></dl><a class="btn sm" href="#join-university">Join as a university</a></div></article>
-      <article class="role" style="--c:var(--teal);--r:1deg"><div class="pic"><img src="img/pantry.jpg" alt="Two volunteers sorting donated cans in a neighborhood food pantry"></div><div class="rb"><h3>Community groups</h3><dl><dt>You give</dt><dd>A real problem and 2 to 3 hours a week from one contact.</dd><dt>You get</dt><dd>A trained team for a semester and the finished work. Always free.</dd></dl><a class="btn sm" href="#join-community">Join as a community group</a></div></article>
-      <article class="role" style="--c:#A86F00;--r:3deg"><div class="pic"><img src="img/student.jpg" alt="A student working at a laptop beside a wall of sticky notes"></div><div class="rb"><h3>Students</h3><dl><dt>You give</dt><dd>About 5 to 10 hours a week for one semester, depending on the project.</dd><dt>You get</dt><dd>A stipend or credit, a finished project, a reference and employer contacts.</dd></dl><a class="btn sm" href="#join-student">Join as a student</a></div></article>
+      <article class="role" style="--c:var(--clay);--r:-3deg"><div class="pic"><img src="img/mentor.jpg" alt="A company mentor reviewing a design with a student"></div><div class="rb"><h3>Companies</h3><dl><dt>You give</dt><dd>Funding for a project and about 2 hours a week from two mentors.</dd><dt>You get</dt><dd>A team you have watched work, a hiring pipeline and an impact report.</dd></dl><a class="btn sm" href="app/join?type=company">Join as a company</a></div></article>
+      <article class="role" style="--c:var(--ink);--r:-1deg"><div class="pic"><img src="img/campus.jpg" alt="A brick university building with columns on an autumn day"></div><div class="rb"><h3>Universities</h3><dl><dt>You give</dt><dd>Students, plus what you already have: course credit, faculty time, space or materials.</dd><dt>You get</dt><dd>Placement and employer data you can report. No fee in year one; your in-kind support is your share.</dd></dl><a class="btn sm" href="app/join?type=university">Join as a university</a></div></article>
+      <article class="role" style="--c:var(--teal);--r:1deg"><div class="pic"><img src="img/pantry.jpg" alt="Two volunteers sorting donated cans in a neighborhood food pantry"></div><div class="rb"><h3>Community groups</h3><dl><dt>You give</dt><dd>A real problem and 2 to 3 hours a week from one contact.</dd><dt>You get</dt><dd>A trained team for a semester and the finished work. Always free.</dd></dl><a class="btn sm" href="app/join?type=community">Join as a community group</a></div></article>
+      <article class="role" style="--c:#A86F00;--r:3deg"><div class="pic"><img src="img/student.jpg" alt="A student working at a laptop beside a wall of sticky notes"></div><div class="rb"><h3>Students</h3><dl><dt>You give</dt><dd>About 5 to 10 hours a week for one semester, depending on the project.</dd><dt>You get</dt><dd>A stipend or credit, a finished project, a reference and employer contacts.</dd></dl><a class="btn sm" href="app/join?type=student">Join as a student</a></div></article>
     </div>
     <p class="note-sm">Illustrative images throughout this site. The people shown are not Keystone Collective students or partners.</p>
   </div>
@@ -229,12 +229,12 @@
     <div class="form doors">
       <p class="doors-h">I'm signing up for</p>
       <div class="types">
-        <a href="#join-company" style="--c:var(--clay);--t:var(--clays)"><b>A company</b><span>Sponsor and mentor</span><i aria-hidden="true">→</i></a>
-        <a href="#join-university" style="--c:var(--ink);--t:var(--sky)"><b>A university</b><span>Partner with us</span><i aria-hidden="true">→</i></a>
-        <a href="#join-community" style="--c:var(--teal);--t:var(--teals)"><b>A community group</b><span>Host a project</span><i aria-hidden="true">→</i></a>
-        <a href="#join-student" style="--c:#A86F00;--t:var(--suns)"><b>Myself, as a student</b><span>Get Hub Ready</span><i aria-hidden="true">→</i></a>
+        <a href="app/join?type=company" style="--c:var(--clay);--t:var(--clays)"><b>A company</b><span>Sponsor and mentor</span><i aria-hidden="true">→</i></a>
+        <a href="app/join?type=university" style="--c:var(--ink);--t:var(--sky)"><b>A university</b><span>Partner with us</span><i aria-hidden="true">→</i></a>
+        <a href="app/join?type=community" style="--c:var(--teal);--t:var(--teals)"><b>A community group</b><span>Host a project</span><i aria-hidden="true">→</i></a>
+        <a href="app/join?type=student" style="--c:#A86F00;--t:var(--suns)"><b>Myself, as a student</b><span>Get Hub Ready</span><i aria-hidden="true">→</i></a>
       </div>
-      <p class="form-note">Already have an account? <a href="#signin">Sign in</a></p>
+      <p class="form-note">Already have an account? <a href="app/sign-in">Sign in</a></p>
     </div>
   </div>
 </section>
@@ -243,7 +243,6 @@
 
 </main>
 
-<section class="app" id="app" aria-live="polite"></section>
 
 <footer class="foot">
   <div class="wrap">
@@ -255,10 +254,7 @@
   </div>
 </footer>
 
-<script src="js/supabase.js"></script>
-<script src="js/config.js"></script>
+<script src="js/forward.js"></script>
 <script src="js/site.js"></script>
-<script src="js/app.js"></script>
-<script src="js/hub.js"></script>
 </body>
 </html>

@@ -60,7 +60,7 @@
     $('#card-tag').style.background = p.soft;
     $('#card-h').textContent = p.h;
     $('#card-bring').textContent = p.bring; $('#card-get').textContent = p.get; $('#card-without').textContent = p.without;
-    var cta = $('#card-cta'); cta.textContent = p.cta; cta.setAttribute('href', '#join-' + p.join); cta.style.background = p.c; cta.style.color = k === 'student' ? '#1D2433' : '#fff';
+    var cta = $('#card-cta'); cta.textContent = p.cta; cta.setAttribute('href', 'app/join?type=' + p.join); cta.style.background = p.c; cta.style.color = k === 'student' ? '#1D2433' : '#fff';
     card.hidden = false;
     card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
     if (fromKeys) { lastFocus = document.activeElement; $('#card-x').focus(); }
