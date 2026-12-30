@@ -15,6 +15,8 @@ export type Application = { ref: string; kind: MemberType; status: string; ts: n
 type Account = {
   ready: boolean; session: Session | null; me: Profile | null; apps: Application[]; isHub: boolean;
   reload: () => Promise<void>; signOut: () => Promise<void>; patchMe: (p: Partial<Profile>) => void;
+  // Hub team only: see the app as one member sees it. Nothing can be changed while viewing.
+  viewing: boolean; viewAs: (id: string) => Promise<boolean>; endViewAs: () => void;
 };
 
 const Ctx = createContext<Account | null>(null);
@@ -32,10 +34,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Profile | null>(null);
   const [apps, setApps] = useState<Application[]>([]);
   const [isHub, setHub] = useState(false);
+  const [as, setAs] = useState<{ me: Profile; apps: Application[] } | null>(null);
 
   const load = useCallback(async (s: Session | null) => {
     setSession(s);
-    if (!s) { setMe(null); setApps([]); setHub(false); setReady(true); return; }
+    if (!s) { setMe(null); setApps([]); setHub(false); setAs(null); setReady(true); return; }
     try {
       const uid = s.user.id;
       const [p, a, h] = await Promise.all([
@@ -61,12 +64,24 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, [load]);
 
+  const viewAs = useCallback(async (id: string) => {
+    const [p, a] = await Promise.all([
+      supabase.from('profiles').select(FIELDS).eq('id', id).maybeSingle(),
+      supabase.from('applications').select('ref,kind,status,created_at,answers').eq('user_id', id).order('created_at', { ascending: false }),
+    ]);
+    if (!p.data) return false;
+    setAs({ me: profOf(p.data), apps: (a.data || []).map((r: any) => ({ ref: r.ref, kind: r.kind, status: r.status, ts: Date.parse(r.created_at), answers: r.answers || {} })) });
+    return true;
+  }, []);
+
   const value = useMemo<Account>(() => ({
-    ready, session, me, apps, isHub,
+    ready, session, isHub,
+    me: as ? as.me : me, apps: as ? as.apps : apps, viewing: !!as,
     reload: async () => { const { data } = await supabase.auth.getSession(); await load(data.session); },
-    signOut: async () => { await supabase.auth.signOut(); await load(null); },
-    patchMe: (p) => setMe((m) => (m ? { ...m, ...p } : m)),
-  }), [ready, session, me, apps, isHub, load]);
+    signOut: async () => { setAs(null); await supabase.auth.signOut(); await load(null); },
+    patchMe: (p) => { if (!as) setMe((m) => (m ? { ...m, ...p } : m)); },
+    viewAs, endViewAs: () => setAs(null),
+  }), [ready, session, me, apps, isHub, as, load, viewAs]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

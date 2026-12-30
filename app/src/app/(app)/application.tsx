@@ -46,7 +46,7 @@ function check(f: FieldDef, v: string | string[] | undefined): string {
 }
 
 export default function Application() {
-  const { me, apps, reload } = useAccount();
+  const { me, apps, reload, viewing } = useAccount();
   const { pricing, projects } = useSite();
   const { width } = useWindowDimensions();
   const kind = me?.type || 'company';
@@ -62,6 +62,7 @@ export default function Application() {
   const acc = kind === 'student' ? '#C98A12' : t.acc;
   const two = width >= 1180;
 
+  if (viewing) return <Sent kind={kind} list={sent} viewing />;
   if (active && !result) return <Sent kind={kind} list={sent} />;
 
   const i = Math.min(d.step, fl.steps.length - 1), s = fl.steps[i], n = fl.steps.length;
@@ -274,7 +275,7 @@ function Done({ result, acc }: { result: { ref: string; ok: boolean } | null; ac
   );
 }
 
-function Sent({ kind, list }: { kind: MemberType; list: { ref: string; status: string; ts: number; answers: Record<string, unknown> }[] }) {
+function Sent({ kind, list, viewing }: { kind: MemberType; list: { ref: string; status: string; ts: number; answers: Record<string, unknown> }[]; viewing?: boolean }) {
   const { pricing, projects } = useSite();
   const fl = FORMS[kind];
   const find = (id: string) => { for (const s of fl.steps) for (const f of s.fields || []) if (f.id === id) return f; return null; };
@@ -282,8 +283,9 @@ function Sent({ kind, list }: { kind: MemberType; list: { ref: string; status: s
     <View style={{ gap: 20 }}>
       <View style={{ gap: 6 }}>
         <Txt k="h1" accessibilityRole="header">{fl.title}</Txt>
-        <Txt k="muted">What you sent.</Txt>
+        <Txt k="muted">{viewing ? 'What this member sent. Drafts they haven’t sent stay on their own device.' : 'What you sent.'}</Txt>
       </View>
+      {!list.length ? <Txt k="muted">Nothing sent yet.</Txt> : null}
       {list.map((x) => (
         <Card key={x.ref}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -300,7 +302,7 @@ function Sent({ kind, list }: { kind: MemberType; list: { ref: string; status: s
           </View>
         </Card>
       ))}
-      <Txt k="muted">Need to change something? Email the Hub team and quote your reference.</Txt>
+      {!viewing ? <Txt k="muted">Need to change something? Email the Hub team and quote your reference.</Txt> : null}
     </View>
   );
 }

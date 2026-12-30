@@ -5,10 +5,10 @@ import { Loading } from '@/components/ui';
 import { useAccount } from '@/lib/account';
 
 export default function AppLayout() {
-  const { ready, session, me } = useAccount();
+  const { ready, session, me, viewing } = useAccount();
   if (!ready) return <Loading />;
   if (!session) return <Redirect href="/sign-in" />;
   if (!me) return <Redirect href="/join" />;
-  if (!me.onboarding) return <Redirect href="/welcome" />;
+  if (!me.onboarding && !viewing) return <Redirect href="/welcome" />;
   return <AppShell><Slot /></AppShell>;
 }

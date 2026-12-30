@@ -18,7 +18,7 @@ const LEAD = {
 };
 
 export default function Projects() {
-  const { me } = useAccount();
+  const { me, viewing } = useAccount();
   const { projects } = useSite();
   if (!me) return null;
   const t = TYPES[me.type];
@@ -51,7 +51,7 @@ export default function Projects() {
                   <View style={st.fact}><Icon name="clock" size={16} color={C.muted} /><Txt k="small">{p.weeks} weeks</Txt></View>
                   <View style={st.fact}><Icon name="users" size={16} color={C.muted} /><Txt k="small">{p.students} students</Txt></View>
                 </View>
-                {me.type === 'company' ? <Button label="Sponsor this project" small acc={t.acc} onAcc={t.onAcc} onPress={() => pick(p.id)} style={{ alignSelf: 'flex-start' }} testID="pick" /> : null}
+                {me.type === 'company' && !viewing ? <Button label="Sponsor this project" small acc={t.acc} onAcc={t.onAcc} onPress={() => pick(p.id)} style={{ alignSelf: 'flex-start' }} testID="pick" /> : null}
               </View>
             ))}
           </View>

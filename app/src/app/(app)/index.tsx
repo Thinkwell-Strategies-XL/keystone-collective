@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { C, F, R, WIDE } from '@/lib/theme';
 
 export default function Home() {
-  const { me, apps, patchMe } = useAccount();
+  const { me, apps, patchMe, viewing } = useAccount();
   const { width } = useWindowDimensions();
   const [later, setLater] = useState(false);
   const [updMsg, setUpdMsg] = useState('');
@@ -28,6 +28,7 @@ export default function Home() {
   const wide = width >= WIDE;
 
   const setPref = async (v: string) => {
+    if (viewing) return;
     const prefs = { ...me.prefs, updates: v };
     patchMe({ prefs });
     const { error } = await supabase.from('profiles').update({ prefs }).eq('id', me.id);

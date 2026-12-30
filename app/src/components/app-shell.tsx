@@ -25,13 +25,22 @@ function useItems(): Item[] {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { width } = useWindowDimensions();
-  const { me, isHub, signOut } = useAccount();
+  const { me, isHub: hub, signOut, viewing, endViewAs } = useAccount();
+  const isHub = hub && !viewing;
   const path = usePathname();
   const items = useItems();
   const [sheet, setSheet] = useState(false);
   const t = me ? TYPES[me.type] : TYPES.company;
   const on = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));
   const out = async () => { setSheet(false); await signOut(); router.replace({ pathname: '/sign-in', params: { out: '1' } }); };
+  const exitView = () => { endViewAs(); router.replace('/hub/members'); };
+  const banner = viewing ? (
+    <View style={st.va} accessibilityRole="alert">
+      <Icon name="eye" size={18} color={C.ink} />
+      <Text style={st.vaT} numberOfLines={2}>Viewing as {me?.name} ({me?.org}). Nothing can be changed.</Text>
+      <Pressable onPress={exitView} accessibilityRole="button" style={st.vaB} testID="va-exit"><Text style={st.vaBT}>Exit</Text></Pressable>
+    </View>
+  ) : null;
   const initials = (me?.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
   if (width >= WIDE) {
@@ -54,12 +63,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Text style={st.whoN} numberOfLines={1}>{me?.name}</Text>
               <Text style={st.whoO} numberOfLines={1}>{t.label} · {me?.org}</Text>
             </View>
-            <Pressable onPress={out} accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={8} style={st.outBtn} testID="signout">
-              <Icon name="out" size={20} color={C.ink2} />
-            </Pressable>
+            {!viewing ? (
+              <Pressable onPress={out} accessibilityRole="button" accessibilityLabel="Sign out" hitSlop={8} style={st.outBtn} testID="signout">
+                <Icon name="out" size={20} color={C.ink2} />
+              </Pressable>
+            ) : null}
           </View>
         </View>
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={st.main}>{children}</ScrollView>
+        <View style={{ flex: 1 }}>
+          {banner}
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={st.main}>{children}</ScrollView>
+        </View>
       </View>
     );
   }
@@ -72,6 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Text style={st.avT}>{initials}</Text>
         </Pressable>
       </View>
+      {banner}
       <ScrollView style={{ flex: 1 }} contentContainerStyle={[st.main, { padding: 20 }]}>{children}</ScrollView>
       <SafeAreaView edges={['bottom']} style={st.tabs}>
         <View style={{ flexDirection: 'row' }} accessibilityRole="tablist">
@@ -101,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </View>
             {isHub ? <SheetRow icon="hub" label="Hub workspace" onPress={() => { setSheet(false); router.push('/hub'); }} /> : null}
             <SheetRow icon="mail" label="Email the Hub team" onPress={() => Linking.openURL('mailto:' + SUPPORT_EMAIL)} />
-            <SheetRow icon="out" label="Sign out" onPress={out} testID="signout" />
+            {viewing ? <SheetRow icon="close" label="Exit member view" onPress={() => { setSheet(false); exitView(); }} /> : <SheetRow icon="out" label="Sign out" onPress={out} testID="signout" />}
           </Pressable>
         </Pressable>
       </Modal>
@@ -152,6 +167,10 @@ const st = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', paddingTop: 8, paddingBottom: 6, gap: 3 },
   tabT: { fontFamily: F.medium, fontSize: 11, color: C.muted },
   tabBar: { position: 'absolute', top: 0, height: 3, width: 28, borderRadius: 2 },
+  va: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.sun },
+  vaT: { flex: 1, fontFamily: F.semi, fontSize: 14, color: C.ink },
+  vaB: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: R.pill, backgroundColor: C.ink },
+  vaBT: { fontFamily: F.bold, fontSize: 13, color: '#FFFFFF' },
   scrim: { flex: 1, backgroundColor: 'rgba(29,36,51,0.4)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: R.xl, borderTopRightRadius: R.xl, padding: 20, paddingBottom: 36, gap: 4 },
   whoRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 14, marginBottom: 6, borderBottomWidth: 1, borderBottomColor: C.line },

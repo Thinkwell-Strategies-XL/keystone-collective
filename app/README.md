@@ -22,7 +22,8 @@ npx expo export -p web  # static web build in dist/
 
 ## Status
 
-Moved over: sign in, sign up (email and Google on web), password reset, setup questions, home with next step and progress, all four applications (drafts saved on the device), profile with live preview and review, member directory, projects.
-Still on the current web app: the Hub workspace.
+Moved over: sign in, sign up (email and Google on web), password reset, setup questions, home with next step and progress, all four applications (drafts saved on the device), profile with live preview and review, member directory, projects, and the Hub workspace (overview, applications with scoring, member review, view as a member, teams, project bank, pricing, team access).
+
+Everything the current web app does now works here too.
 
 Before the phone apps ship, add `keystone://` to the Supabase redirect allow list and set the iOS bundle ID and Android package name in `app.json`.

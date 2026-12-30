@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { C, F, R } from '@/lib/theme';
 
 export default function Profile() {
-  const { me, patchMe } = useAccount();
+  const { me, patchMe, viewing } = useAccount();
   const { width } = useWindowDimensions();
   const [p, setP] = useState(() => ({
     bio: me?.bio || '', website: me?.website || '', linkedin: me?.linkedin || '', tags: [...(me?.tags || [])],
@@ -40,7 +40,7 @@ export default function Profile() {
 
   const tone = me.pstatus === 'live' ? C.tealS : me.pstatus === 'changes' ? C.clayS : C.sunS;
   const form = (
-    <View style={{ gap: 20, flex: 1, minWidth: 0 }}>
+    <View style={{ gap: 20, flex: 1, minWidth: 0 }} pointerEvents={viewing ? 'none' : 'auto'}>
       <Field label={'About ' + (me.type === 'student' ? 'you' : 'your organization')} multiline value={p.bio} onChangeText={(v) => setP({ ...p, bio: v })}
         placeholder={me.type === 'student' ? 'What you study, what you like building, and what you want to learn.' : 'What you do, who you serve, and why you joined Keystone.'}
         hint="At least a sentence or two." testID="pf-bio" />
@@ -65,10 +65,10 @@ export default function Profile() {
       ) : null}
       <Txt k="small">Name, organization and role come from your account.</Txt>
       {msg ? <Notice text={msg.t} tone={msg.ok ? 'ok' : 'err'} /> : null}
-      <View style={st.acts}>
+      {viewing ? null : <View style={st.acts}>
         <Button label={live ? 'Save changes' : 'Save draft'} kind={live ? 'primary' : 'ghost'} acc={t.acc} onAcc={t.onAcc} busy={busy === 'save'} onPress={() => save(false)} testID="pf-save" />
         {!live ? <Button label={me.pstatus === 'submitted' ? 'Save and keep in review' : 'Submit for review'} acc={t.acc} onAcc={t.onAcc} icon="arrow" busy={busy === 'submit'} onPress={() => save(true)} testID="pf-submit" /> : null}
-      </View>
+      </View>}
     </View>
   );
 
