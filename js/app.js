@@ -106,8 +106,8 @@ async function loadAccount() {
       const { data } = await sb.auth.getSession();
       user = data && data.session ? data.session.user : null;
       if (user) {
-        const { data: p } = await sb.from('profiles').select('type,name,email,org,title').eq('id', user.id).maybeSingle();
-        if (p) me = { type: p.type, name: p.name, email: p.email, org: p.org, title: p.title || '' };
+        const { data: p } = await sb.from('profiles').select('type,name,email,org,title,onboarding').eq('id', user.id).maybeSingle();
+        if (p) me = { type: p.type, name: p.name, email: p.email, org: p.org, title: p.title || '', onboarding: p.onboarding || null };
         const { data: rows } = await sb.from('applications').select('ref,kind,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false });
         (rows || []).forEach(r => { apps[r.ref] = { ref: r.ref, kind: r.kind, status: r.status, ts: Date.parse(r.created_at) }; });
         const hub = await sb.from('admin_emails').select('email').limit(1);
@@ -160,9 +160,115 @@ function reviewHTML(key) {
   }).join('') + '</dl>';
 }
 const fieldsBlock = (key, fields) => { const t = fields.filter(f => !['cards', 'checks', 'textarea'].includes(f.type)); const o = fields.filter(f => ['cards', 'checks', 'textarea'].includes(f.type)); const cards = o.filter(f => f.type === 'cards'); const rest = o.filter(f => f.type !== 'cards'); return cards.map(f => fieldHTML(key, f)).join('') + (t.length ? `<div class="row">${t.map(f => fieldHTML(key, f)).join('')}</div>` : '') + rest.map(f => fieldHTML(key, f)).join(''); };
-const setAcc = (el, t) => { const c = TYPES[t] || { acc: 'var(--clay)', accs: 'var(--clays)' }; el.style.setProperty('--acc', c.acc); el.style.setProperty('--accs', c.accs); };
-const shell = (inner, side) => `<div class="wrap"><div class="fgrid"><div>${inner}</div><aside class="side">${side || ''}</aside></div></div>`;
-const loading = () => `<div class="wrap"><div class="panel"><p class="status">Loading your account…</p></div></div>`;
+const setAcc = (el, t) => { const c = TYPES[t] || { acc: 'var(--clay)', accs: 'var(--clays)' }; el.style.setProperty('--acc', c.acc); el.style.setProperty('--accs', c.accs); el.style.setProperty('--on-acc', c.dark ? '#1D2433' : '#fff'); };
+const shell = (inner, side) => { shell.side = side || ''; return inner; };
+const KD = '<img src="photos/keystone-k.svg" alt="" width="30" height="32">', KL = '<img src="photos/keystone-k-light.svg" alt="" width="34" height="36">';
+const IC = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  app: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  out: '<path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 8l-4 4 4 4M6 12h10"/>',
+  site: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9S9.5 5.7 12 3z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+const ico = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const loading = () => `<div class="ld" role="status"><img src="photos/keystone-k.svg" alt="" width="56" height="60"><span>Loading…</span></div>`;
+function authShell(inner) {
+  const side = shell.side;
+  return `<div class="as">
+    <aside class="as-brand"><a class="as-logo" href="#home">${KL}<span>Keystone Collective</span></a>
+      <div class="as-copy"><h2>Real projects, built together in Louisville.</h2><p>Companies sponsor and mentor. Community groups host. Students build it over a semester. The Hub team runs it.</p>${side ? `<div class="as-side">${side}</div>` : ''}</div>
+      <p class="as-foot">Questions? <a href="mailto:support@thinkwellstrategies.com">support@thinkwellstrategies.com</a></p></aside>
+    <main class="as-main"><div class="as-top"><a class="as-logo m" href="#home">${KD}<span>Keystone Collective</span></a><a class="as-back" href="#home">${ico('site', 18)}<span>Back to website</span></a></div><div class="as-form">${inner}</div></main></div>`;
+}
+function appShell(main, on, title) {
+  const t = me ? TYPES[me.type] : null;
+  const items = [['account', 'home', 'Home'], me ? [me.type, 'app', 'My application'] : null, ['projects', 'grid', me && me.type === 'community' ? 'Project bank' : 'Open projects'], ['join', 'user', 'Profile'], isHub ? ['hub', 'shield', 'Hub workspace'] : null].filter(Boolean);
+  const nm = me ? me.name : (user ? user.email : '');
+  return `<div class="ap">
+    <aside class="ap-nav" id="apnav" aria-label="Main">
+      <a class="ap-logo" href="#account">${KD}<span>Keystone</span></a>
+      <nav>${items.map(([h, i, l]) => `<a href="#${h}" class="${on === h || (on === 'app' && h === (me && me.type)) ? 'on' : ''}"${on === h ? ' aria-current="page"' : ''}>${ico(i)}<span>${l}</span></a>`).join('')}</nav>
+      <div class="ap-foot">
+        ${me ? `<div class="ap-me"><span class="av" style="background:${t.acc}${t.dark ? ';color:var(--ink)' : ''}">${esc((nm || '?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(nm)}</b><small>${esc(me.org)}</small></div></div>` : ''}
+        <a class="ap-l" href="#home">${ico('site', 18)}<span>Keystone website</span></a>
+        <button type="button" class="ap-l" id="signout">${ico('out', 18)}<span>Sign out</span></button>
+      </div>
+    </aside>
+    <div class="ap-scrim" id="apscrim"></div>
+    <div class="ap-body">
+      <header class="ap-top"><button type="button" class="ap-menu" id="apmenu" aria-label="Open menu" aria-controls="apnav" aria-expanded="false">${ico('menu', 22)}</button><a class="ap-logo m" href="#account">${KD}</a><span class="ap-title">${esc(title || '')}</span></header>
+      <main class="ap-main">${main}</main>
+    </div></div>`;
+}
+function focusShell(inner, label, exit) {
+  return `<div class="fs"><header class="fs-top"><a class="ap-logo" href="#account">${KD}<span>Keystone</span></a><span class="fs-label">${esc(label || '')}</span><a class="fs-exit" href="#account">${esc(exit || 'Save and exit')}</a></header><main class="fs-main">${inner}</main></div>`;
+}
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+const fmtDate = ts => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+// Setup questionnaire, asked once after the account is made
+const WHEN = ['This spring (2027)', 'This fall (2027)', 'Just exploring for now'];
+const AREAS = ['Software, data or a website', 'Engineering or making things', 'Design or marketing', 'Operations or planning', 'Not sure yet'];
+const ONB = {
+  company: [
+    { id: 'goals', q: 'What do you most want from Keystone?', multi: 1, o: ['Meet future hires early', 'Give back in Louisville', 'Mentoring roles for our staff', 'Community impact we can report'] },
+    { id: 'when', q: 'When would you like to sponsor a project?', o: WHEN },
+    { id: 'scale', q: 'How many projects could you see sponsoring in a year?', o: ['One to start', 'Two or three', 'Four or more', 'Not sure yet'] }],
+  university: [
+    { id: 'office', q: 'Which part of campus are you with?', o: ['Career services', 'Faculty or a department', 'Community engagement', 'Leadership or another office'] },
+    { id: 'goals', q: 'What would help your students most?', multi: 1, o: ['Projects for courses or capstones', 'Paid, real-world experience', 'Placement and employer data', 'Community engagement to report'] },
+    { id: 'when', q: 'When would you want students on projects?', o: WHEN }],
+  community: [
+    { id: 'needs', q: 'What kind of help do you need?', multi: 1, o: AREAS },
+    { id: 'when', q: 'How soon would you like a team?', o: WHEN },
+    { id: 'contact', q: 'Who would be the team’s main contact?', o: ['Me', 'Someone else on our staff', 'Not sure yet'] }],
+  student: [
+    { id: 'areas', q: 'What kind of work interests you?', multi: 1, o: AREAS },
+    { id: 'hours', q: 'How many hours a week could you give?', o: ['5 to 7 hours', '8 to 10 hours', 'It depends on the week'] },
+    { id: 'wants', q: 'What are you after most?', multi: 1, o: ['Paid experience', 'Course credit', 'Something real for my resume', 'Meeting employers'] }]
+};
+const PLAN = {
+  company: ['Send your sponsor application: about 5 minutes', 'A short call with the Hub team', 'Pick a project and meet your team'],
+  university: ['Send your partner request: about 5 minutes', 'Review the MOU with your counsel', 'Share the opportunity with students'],
+  community: ['Send your host application: about 10 minutes', 'The Hub team scores your project', 'Get matched with a sponsor and a student team'],
+  student: ['Send your application: about 5 minutes', 'Finish three short training modules', 'Skills check and interview, then join the pool']
+};
+function renderOnb() {
+  const qs = ONB[me.type], t = TYPES[me.type], o = st.onb, n = qs.length;
+  const dots = `<div class="ob-dots" aria-hidden="true">${[0, ...qs.map((_, j) => j + 1), n + 1].map(j => `<span class="${j < o.i ? 'done' : j === o.i ? 'cur' : ''}"></span>`).join('')}</div>`;
+  let body;
+  if (o.i === 0) body = `<p class="eyebrow">Welcome to Keystone</p><h1 id="fh" tabindex="-1">Hi ${esc(me.name.split(' ')[0])}, let’s set up ${esc(me.org)}.</h1><p class="sub">Three quick questions, under a minute. Your answers shape your dashboard and help the Hub team prepare.</p><div class="ob-acts"><button type="button" class="btn go" id="ob-next">Let’s go ${ico('arrow', 18)}</button><button type="button" class="link" id="ob-skip">Skip for now</button></div>`;
+  else if (o.i <= n) {
+    const q = qs[o.i - 1], v = o.a[q.id], sel = x => q.multi ? (v || []).includes(x) : v === x, ok = q.multi ? (v || []).length : v;
+    body = `<p class="eyebrow">Question ${o.i} of ${n}</p><h1 id="fh" tabindex="-1">${esc(q.q)}</h1>${q.multi ? '<p class="sub">Pick as many as you like.</p>' : ''}
+      <div class="ob-opts${q.o.length > 3 ? ' two' : ''}" role="group" aria-labelledby="fh">${q.o.map(x => `<button type="button" class="ob-o${sel(x) ? ' on' : ''}" data-ob="${esc(x)}" aria-pressed="${sel(x) ? 'true' : 'false'}"><span class="ob-k">${q.multi ? '' : ''}</span><span>${esc(x)}</span><i>${ico('check', 18)}</i></button>`).join('')}</div>
+      <div class="ob-acts"><button type="button" class="btn go" id="ob-next"${ok ? '' : ' disabled'}>${o.i === n ? 'Finish' : 'Continue'} ${ico('arrow', 18)}</button><button type="button" class="link" id="ob-back">Back</button></div>`;
+  } else {
+    body = `<div class="ob-done">${ico('check', 30)}</div><p class="eyebrow">You’re set up</p><h1 id="fh" tabindex="-1">Here’s your path, ${esc(me.name.split(' ')[0])}.</h1>
+      <ol class="ob-plan">${PLAN[me.type].map((p, j) => `<li><span>${j + 1}</span><div>${esc(p)}</div></li>`).join('')}</ol>
+      <p class="sub">Timing varies by term and by project. The Hub team keeps you posted at every step.</p>
+      <div class="ob-acts"><a class="btn go" href="#${me.type}">Start my application ${ico('arrow', 18)}</a><a class="link" href="#account">Go to my dashboard</a></div>`;
+  }
+  return focusShell(`<div class="ob">${dots}<div class="ob-card">${body}</div></div>`, 'Account setup', o.i > n ? 'Done' : 'Skip setup');
+}
+async function saveOnb(skipped) {
+  const data = Object.assign({}, st.onb.a, skipped ? { skipped: true } : {});
+  me.onboarding = data;
+  if (me.type === 'student' && data.hours && !st.a.student.hours) { st.a.student.hours = data.hours; saveDraft(); }
+  try { if (sb && user) await sb.from('profiles').update({ onboarding: data, onboarded_at: new Date().toISOString() }).eq('id', user.id); } catch (e) {}
+}
+
+function renderProjects() {
+  const t = me ? me.type : '';
+  const lead = { company: 'Every project here was vetted and scored by the Hub team. Pick one when you send your sponsor application, or ask us to match you.', community: 'These are the projects waiting for a sponsor and a team. Yours joins them once the Hub team approves it.', student: 'These are the kinds of projects student teams build. You’re matched to one after you’re Hub Ready.', university: 'These are the projects your students could join this term.' }[t] || '';
+  const cards = projects.map(p => `<article class="pj"><div class="pj-h"><span class="pj-area">${esc(p.area)}</span>${p.sample ? '<span class="pj-s">Sample</span>' : ''}</div><h3>${esc(p.title)}</h3><p>${esc(p.host)}</p><div class="pj-f"><span>${ico('clock', 16)} ${p.weeks} weeks</span><span>${ico('user', 16)} ${p.students} students</span></div>${t === 'company' ? `<button type="button" class="btn sm" data-pick="${esc(p.id)}">Sponsor this project</button>` : ''}</article>`).join('');
+  return `<div class="pg"><div class="pg-h"><h1 id="fh" tabindex="-1">${t === 'community' ? 'Project bank' : 'Open projects'}</h1><p class="sub">${esc(lead)}</p></div>
+    ${projects.length ? `<div class="pjs">${cards}</div>${projects.some(p => p.sample) ? '<p class="note-sm">Projects marked Sample show how the bank works. Real projects are added as community groups are approved.</p>' : ''}` : '<div class="empty"><b>No open projects right now.</b><p>New ones are added as community groups are approved.</p></div>'}</div>`;
+}
+
 
 const GICON = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 const googleBlock = (verb) => gOK && !user ? `<button type="button" class="gbtn" id="google">${GICON}<span>${verb} with Google</span></button><div class="or"><span>or use your email</span></div>` : '';
@@ -190,7 +296,7 @@ function renderSignin() {
       <label class="fld" data-f="si-pw" for="si-pw"><span>Password <span class="req" aria-hidden="true">*</span></span><input id="si-pw" type="password" autocomplete="current-password" required><span class="msg" role="alert"></span></label>
     </div></div>
     <div class="ffoot"><button type="button" class="back" id="forgot">Forgot your password?</button><button class="btn go dark" type="submit" id="next">Sign in</button></div>
-    <p class="status" id="err" role="alert" style="margin:10px 0 0;color:var(--err)">${notice ? esc(notice) : ''}</p></form>`,
+    <p class="status" id="err" role="alert" style="margin:10px 0 0;color:${notice && notice.startsWith('You’re') ? 'var(--teal)' : 'var(--err)'}">${notice ? esc(notice) : ''}</p><p class="alt-l">New to Keystone? <a href="#join">Create an account</a></p></form>`,
     `<div class="tip"><b>New here?</b>Create an account for your organization in about a minute.<div style="margin-top:12px"><a class="btn sm dark" href="#join">Create account</a></div></div>`);
 }
 function renderCheck(email) {
@@ -202,20 +308,35 @@ function renderReset() {
     <div class="ffoot"><span></span><button class="btn go dark" type="submit" id="next">Save password</button></div><p class="status" id="err" role="alert" style="margin:10px 0 0;color:var(--err)"></p></form>`);
 }
 
+function nextStep() {
+  const t = me.type, fl = F[t];
+  const mine = Object.values(apps).filter(x => x.kind === t).sort((x, y) => y.ts - x.ts), last = mine[0];
+  const ds = st.step[t] || 0, draft = !last && ds > 0 && ds < fl.steps.length - 1;
+  const browse = ['company', 'student', 'community'].includes(t) ? `<a class="btn ghost" href="#projects">${t === 'community' ? 'See the project bank' : 'Browse open projects'}</a>` : '';
+  if (!last && !draft) return { stage: 2, tag: 'Your next step', h: fl.title, p: `About ${t === 'community' ? '10' : '5'} minutes. It saves as you go, so you can stop and come back.`, cta: `<a class="btn go" href="#${t}">Start application ${ico('arrow', 18)}</a>${browse}` };
+  if (draft) { const pct = Math.round(ds / (fl.steps.length - 1) * 100); return { stage: 2, tag: 'Pick up where you left off', h: `Finish your application`, p: `You’re on step ${ds + 1} of ${fl.steps.length - 1}. Your answers are saved on this device.`, bar: pct, cta: `<a class="btn go" href="#${t}">Continue ${ico('arrow', 18)}</a>` }; }
+  const s = last.status;
+  if (s === 'new' || s === 'in_review') return { stage: 3, tag: 'In review', icon: 'clock', h: 'We’re reviewing your application', p: 'The Hub team usually replies within 3 to 10 business days. There’s nothing you need to do right now; we’ll email you.', cta: browse };
+  if (s === 'approved') return { stage: 4, tag: 'Approved', icon: 'check', h: { company: 'You’re approved. Pick your project.', university: 'You’re approved. The MOU is next.', community: 'Your project is in the bank', student: 'You’re approved. Training is next.' }[t], p: { company: 'Choose a project from the bank and the Hub team will set up your kickoff call.', university: 'The Hub team will send the partner MOU for your counsel to review.', community: 'We’re matching it with a sponsor and a student team. We’ll email you when it’s matched.', student: 'Next come three short training modules, then a skills check and an interview.' }[t], cta: browse };
+  if (s === 'matched') return { stage: 5, tag: 'Matched', icon: 'check', h: 'You’re matched', p: 'The Hub team will reach out to schedule your kickoff and introduce everyone.', cta: '' };
+  return { stage: 2, tag: 'Update', h: s === 'declined' ? 'Not a fit this term' : 'Application withdrawn', p: 'You can apply again for a future term. Questions? Email support@thinkwellstrategies.com.', cta: `<a class="btn go" href="#${t}">Start a new application</a>` };
+}
 function renderDash() {
-  const t = TYPES[me.type], fl = F[me.type];
-  const mine = Object.values(apps).filter(a => a.kind === me.type).sort((a, b) => b.ts - a.ts);
-  const draftStep = st.step[me.type] || 0;
-  const hasDraft = draftStep > 0 && draftStep < fl.steps.length - 1;
-  const doneN = mine.length ? 2 : 1;
-  const rows = mine.map(a => `<div class="app-row"><div><b>${esc(fl.title)}</b><div class="status">Reference ${esc(a.ref)} · sent ${esc(new Date(a.ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))}</div></div><span class="pill" style="background:var(--suns);color:var(--sunk)">${esc(STATUS[a.status] || a.status)}</span></div>`).join('');
-  return `<div class="wrap"><div class="dash"><div class="panel">
-    <h1 id="fh" tabindex="-1">Welcome, ${esc(me.name.split(' ')[0])}</h1>
-    <div class="who-card"><span class="sq"></span><div><b>${esc(me.org)}</b><div class="status">${esc(t.label)} account · ${esc(me.email)}</div></div><span class="who-links">${isHub ? '<a class="link" href="#hub">Hub workspace</a>' : ''}<a class="link" href="#join">Edit</a><button type="button" class="link" id="signout">Sign out</button></span></div>
-    <h2 style="font-size:22px;margin:30px 0 6px">Your application</h2>
-    ${rows || `<p class="status" style="margin:0 0 16px">${hasDraft ? `You are on step ${draftStep + 1} of ${fl.steps.length}.` : 'Not started yet. It takes about 5 minutes.'}</p>`}
-    <div class="ctas" style="margin-top:18px"><a class="btn" style="background:var(--acc)${t.dark ? ';color:var(--ink)' : ''}" href="#${me.type}" id="startapp">${mine.length ? 'Start another' : hasDraft ? 'Continue application' : 'Start application'}</a></div>
-  </div><aside class="side"><div class="tip"><b>Your next steps</b><ol class="next">${fl.next.map((n, i) => `<li class="${i < doneN ? 'ok' : ''}">${esc(n)}</li>`).join('')}</ol></div></aside></div></div>`;
+  const t = TYPES[me.type], fl = F[me.type], n = nextStep();
+  const steps = ['Create your account', 'Finish setup', ...fl.next.slice(1)];
+  const mine = Object.values(apps).filter(x => x.kind === me.type).sort((x, y) => y.ts - x.ts);
+  const ob = me.onboarding && !me.onboarding.skipped ? ONB[me.type].map(q => me.onboarding[q.id]).flat().filter(Boolean) : [];
+  const appCard = mine.length ? mine.map(x => `<div class="ar"><div><b>${esc(fl.title)}</b><small>Ref ${esc(x.ref)} · sent ${esc(fmtDate(x.ts))}</small></div><span class="st st-${esc(x.status)}">${esc(STATUS[x.status] || x.status)}</span></div>`).join('')
+    : `<p class="muted">${n.bar != null ? `In progress: ${n.bar}% done.` : 'Not started yet.'}</p><a class="link" href="#${me.type}">${n.bar != null ? 'Continue' : 'Start'} ${ico('arrow', 16)}</a>`;
+  return `<div class="pg dash2">
+    <div class="pg-h"><p class="muted">${greet()}</p><h1 id="fh" tabindex="-1">${esc(me.name.split(' ')[0])}, here’s where things stand</h1><span class="chip" style="background:${t.accs}">${esc(t.label)} · ${esc(me.org)}</span></div>
+    <section class="hero-step" style="--acc:${t.acc}"><div class="hs-tag">${n.icon ? ico(n.icon, 16) : ''}<span>${esc(n.tag)}</span></div><h2>${esc(n.h)}</h2><p>${esc(n.p)}</p>${n.bar != null ? `<div class="hs-bar" role="progressbar" aria-valuenow="${n.bar}" aria-valuemin="0" aria-valuemax="100" aria-label="Application progress"><span style="width:${n.bar}%"></span></div>` : ''}${n.cta ? `<div class="ctas">${n.cta}</div>` : ''}</section>
+    <section class="trk" aria-label="Your progress"><h2>Your progress</h2><ol>${steps.map((s, i) => `<li class="${i < n.stage ? 'done' : i === n.stage ? 'cur' : ''}"><span class="dot">${i < n.stage ? ico('check', 14) : i + 1}</span><span class="lb">${esc(s)}</span>${i === n.stage ? '<span class="now">You’re here</span>' : ''}</li>`).join('')}</ol></section>
+    <div class="cards3">
+      <section class="dc"><h3>${ico('app', 18)} Your application</h3>${appCard}</section>
+      <section class="dc"><h3>${ico('user', 18)} Your setup</h3>${ob.length ? `<div class="tags">${ob.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '<p class="muted">You skipped setup. It takes under a minute.</p>'}<a class="link" href="#welcome">${ob.length ? 'Edit answers' : 'Finish setup'} ${ico('arrow', 16)}</a></section>
+      <section class="dc"><h3>${ico('mail', 18)} Need a hand?</h3><p class="muted">A person on the Hub team reads every message.</p><a class="link" href="mailto:support@thinkwellstrategies.com">support@thinkwellstrategies.com</a></section>
+    </div></div>`;
 }
 
 function renderFlow(key) {
@@ -247,19 +368,40 @@ function gate(key) {
 function render() {
   const r = st.route, app = $('#app');
   document.body.classList.toggle('in-app', r !== 'home');
+  document.body.classList.remove('nav-open');
   $('#acct').textContent = me ? 'My account' : user ? 'Finish account' : 'Create account';
   $('#acct').setAttribute('href', me ? '#account' : '#join');
   const sl = $('#signinL'); if (sl) sl.hidden = !!user;
   if (r === 'home') return;
-  const needs = r === 'account' || F[r] || r.startsWith('join') || r === 'signin' || r === 'hub';
-  if (needs && !acctReady) { app.innerHTML = loading(); return; }
-  if (r === 'hub') { if (!user) { location.hash = 'signin'; return; } if (!isHub) { app.innerHTML = shell('<div class="panel"><h1 id="fh" tabindex="-1">Hub team only</h1><p class="sub">This workspace is for the Keystone Collective Hub team.</p></div>'); return; } app.innerHTML = ''; window.KCHub && window.KCHub.render(app, sb); return; }
-  else if (r === 'check') { app.innerHTML = renderCheck(st.checkEmail || 'your email'); }
-  else if (r === 'reset') { app.innerHTML = renderReset(); }
-  else if (r === 'signin') { if (me) { location.hash = 'account'; return; } app.innerHTML = renderSignin(); }
-  else if (r.startsWith('join')) { const pre = r.split('-')[1]; if (me && pre && me.type === pre && !st.a.join._edit) { location.hash = pre; return; } setAcc(app, st.a.join.type || pre || (me && me.type)); app.innerHTML = renderJoin(TYPES[pre] ? pre : ''); }
-  else if (r === 'account') { if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = renderDash(); }
-  else if (F[r]) { setAcc(app, r); app.innerHTML = me && me.type === r ? renderFlow(r) : gate(r); }
+  if (!acctReady) { app.innerHTML = loading(); return; }
+  if (r === 'hub') {
+    if (!user) { location.hash = 'signin'; return; }
+    if (!isHub) { app.innerHTML = appShell(`<div class="pg"><div class="empty"><b>Hub team only</b><p>This workspace is for the Keystone Collective Hub team.</p></div></div>`, 'hub', 'Hub workspace'); return; }
+    app.innerHTML = focusShell('<div id="hubmount"></div>', 'Hub workspace', me ? 'My dashboard' : 'Exit'); window.KCHub && window.KCHub.render($('#hubmount'), sb); return;
+  }
+  if (r === 'check') app.innerHTML = authShell(shell(renderCheck(st.checkEmail || 'your email')));
+  else if (r === 'reset') app.innerHTML = authShell(shell(renderReset()));
+  else if (r === 'signin') { if (me) { location.hash = 'account'; return; } app.innerHTML = authShell(renderSignin()); }
+  else if (r.startsWith('join')) {
+    const pre = r.split('-')[1];
+    if (me && pre && me.type === pre && !st.a.join._edit) { location.hash = pre; return; }
+    setAcc(app, st.a.join.type || pre || (me && me.type));
+    const v = renderJoin(TYPES[pre] ? pre : '');
+    app.innerHTML = me ? appShell(`<div class="pg pg-narrow">${v}</div>`, 'join', 'Profile') : authShell(v);
+  }
+  else if (r === 'welcome') { if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = renderOnb(); }
+  else if (r === 'account') {
+    if (!me) { location.hash = user ? 'join' : 'signin'; return; }
+    if (!me.onboarding) { st.onb = { i: 0, a: {} }; location.hash = 'welcome'; return; }
+    setAcc(app, me.type); app.innerHTML = appShell(renderDash(), 'account', 'Home');
+  }
+  else if (r === 'projects') { if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = appShell(renderProjects(), 'projects', me.type === 'community' ? 'Project bank' : 'Open projects'); }
+  else if (F[r]) {
+    setAcc(app, r);
+    if (!me) app.innerHTML = authShell(gate(r));
+    else if (me.type === r) app.innerHTML = focusShell(renderFlow(r), F[r].title);
+    else app.innerHTML = appShell(`<div class="pg pg-narrow">${gate(r)}</div>`, 'app', 'Application');
+  }
   if (render.moved) { const fh = $('#fh'); fh && fh.focus({ preventScroll: true }); render.moved = false; }
 }
 
@@ -316,7 +458,7 @@ addEventListener('submit', async e => {
       else { st.checkEmail = j.email; location.hash = 'check'; }
       return;
     }
-    me = { type: j.type, name: j.name, email: user.email, org: j.org, title: j.title || '' };
+    me = Object.assign({}, me || {}, { type: j.type, name: j.name, email: user.email, org: j.org, title: j.title || '' });
     const err = await saveProfile();
     if (err) { fail(err, label); return; }
     st.a.join = {}; saveDraft();
@@ -357,10 +499,17 @@ addEventListener('submit', async e => {
   }
 });
 addEventListener('click', async e => {
+  if (e.target.id === 'apscrim') { document.body.classList.remove('nav-open'); return; }
   const t = e.target.closest('button,a'); if (!t) return;
   if (t.dataset.pw) { const i = document.getElementById(t.dataset.pw); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? 'Hide' : 'Show'; t.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); return; }
   if (t.id === 'google' && sb) { const f = $('#form'); if (f) readStep(f.dataset.k); saveDraft(); t.disabled = true; const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) { t.disabled = false; const e = $('#err'); if (e) e.textContent = error.message; } return; }
-  if (t.id === 'signout' && sb) { await sb.auth.signOut(); me = null; user = null; apps = {}; location.hash = 'main'; render(); return; }
+  if (t.id === 'signout' && sb) { await sb.auth.signOut(); me = null; user = null; apps = {}; isHub = false; notice = 'You’re signed out.'; location.hash = 'signin'; render(); return; }
+  if (t.id === 'apmenu') { const o = document.body.classList.toggle('nav-open'); t.setAttribute('aria-expanded', o ? 'true' : 'false'); return; }
+  if (t.dataset.pick) { st.a.company.project = t.dataset.pick; st.step.company = Math.max(st.step.company || 0, 1); saveDraft(); location.hash = 'company'; return; }
+  if (t.dataset.ob != null && st.onb) { const q = ONB[me.type][st.onb.i - 1], v = t.dataset.ob; if (q.multi) { const c = st.onb.a[q.id] || []; st.onb.a[q.id] = c.includes(v) ? c.filter(x => x !== v) : [...c, v]; } else st.onb.a[q.id] = v; const keep = scrollY; render(); scrollTo({ top: keep }); return; }
+  if (t.id === 'ob-next' && st.onb) { st.onb.i++; if (st.onb.i > ONB[me.type].length) await saveOnb(false); go(); return; }
+  if (t.id === 'ob-back' && st.onb) { st.onb.i = Math.max(0, st.onb.i - 1); go(); return; }
+  if ((t.id === 'ob-skip' || (t.classList.contains('fs-exit') && st.route === 'welcome' && st.onb && st.onb.i <= ONB[me.type].length)) && st.onb) { e.preventDefault(); if (!me.onboarding || me.onboarding.skipped) await saveOnb(true); location.hash = 'account'; return; }
   if (t.id === 'forgot' && sb) {
     const email = $('#si-email').value.trim(), errBox = $('#err');
     if (!email) { errBox.textContent = 'Enter your email first, then press Forgot your password.'; return; }
@@ -382,12 +531,14 @@ let authReturn = AUTH_RE.test(location.hash.slice(1)) ? new URLSearchParams(loca
 function route() {
   const h = location.hash.slice(1);
   if (AUTH_RE.test(h)) { if (!authReturn) authReturn = new URLSearchParams(h); st.route = 'account'; render(); return; }
-  const app = ['account', 'join', 'signin', 'check', 'reset', 'hub'].includes(h) || h.startsWith('join-') || F[h];
+  if (h === 'welcome' && !st.onb) st.onb = { i: 0, a: Object.assign({}, (me && me.onboarding) || {}) };
+  const app = ['account', 'join', 'signin', 'check', 'reset', 'hub', 'welcome', 'projects'].includes(h) || h.startsWith('join-') || F[h];
   if (!h.startsWith('join') && st.a.join._edit) { st.a.join = {}; }
   if (app) { st.route = h; go(); }
   else { st.route = 'home'; render(); if (h && h !== 'home') { const el = document.getElementById(h); el && el.scrollIntoView(); } else scrollTo({ top: 0 }); }
 }
 addEventListener('hashchange', route);
+addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { document.body.classList.remove('nav-open'); const m = $('#apmenu'); if (m) { m.setAttribute('aria-expanded', 'false'); m.focus(); } } });
 
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ step: st.step, a: Object.assign({}, st.a, { join: Object.assign({}, st.a.join, { password: '' }) }) }));
