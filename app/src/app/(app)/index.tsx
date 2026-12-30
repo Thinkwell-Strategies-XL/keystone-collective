@@ -13,14 +13,14 @@ import { supabase } from '@/lib/supabase';
 import { C, F, R, WIDE } from '@/lib/theme';
 
 export default function Home() {
-  const { me, apps, patchMe, viewing } = useAccount();
+  const { me, apps, patchMe, viewing, spaces } = useAccount();
   const { width } = useWindowDimensions();
   const [later, setLater] = useState(false);
   const [updMsg, setUpdMsg] = useState('');
   if (!me) return null;
   const t = TYPES[me.type], fl = FLOWS[me.type];
   const draft = loadDraft(me.id, me.type);
-  const n = nextStep(me, apps, later, draft.step, FORMS[me.type].steps.length);
+  const n = nextStep(me, apps, later, draft.step, FORMS[me.type].steps.length, spaces.length > 0);
   const steps = ['Create your account', 'Finish setup', ...fl.next.slice(1)];
   const mine = apps.filter((a) => a.kind === me.type);
   const ob = me.onboarding && !me.onboarding.skipped ? SETUP[me.type].flatMap((q) => me.onboarding![q.id] as string | string[]).filter(Boolean) as string[] : [];

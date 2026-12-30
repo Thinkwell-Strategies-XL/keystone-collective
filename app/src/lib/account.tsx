@@ -10,10 +10,11 @@ export type Profile = {
   bio: string; website: string; linkedin: string; tags: string[]; extra: Record<string, unknown>;
   show: boolean; pstatus: 'draft' | 'submitted' | 'live' | 'changes'; note: string; prefs: Record<string, string>;
 };
+export type Space = { project_id: string; role: 'student' | 'host' | 'mentor' | 'sponsor'; title: string; host: string };
 export type Application = { ref: string; kind: MemberType; status: string; ts: number; answers: Record<string, unknown> };
 
 type Account = {
-  ready: boolean; session: Session | null; me: Profile | null; apps: Application[]; isHub: boolean;
+  ready: boolean; session: Session | null; me: Profile | null; apps: Application[]; isHub: boolean; spaces: Space[];
   reload: () => Promise<void>; signOut: () => Promise<void>; patchMe: (p: Partial<Profile>) => void;
   // Hub team only: see the app as one member sees it. Nothing can be changed while viewing.
   viewing: boolean; viewAs: (id: string) => Promise<boolean>; endViewAs: () => void;
@@ -34,21 +35,25 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Profile | null>(null);
   const [apps, setApps] = useState<Application[]>([]);
   const [isHub, setHub] = useState(false);
+  const [spaces, setSpaces] = useState<Space[]>([]);
   const [as, setAs] = useState<{ me: Profile; apps: Application[] } | null>(null);
 
   const load = useCallback(async (s: Session | null) => {
     setSession(s);
-    if (!s) { setMe(null); setApps([]); setHub(false); setAs(null); setReady(true); return; }
+    if (!s) { setMe(null); setApps([]); setHub(false); setAs(null); setSpaces([]); setReady(true); return; }
     try {
       const uid = s.user.id;
-      const [p, a, h] = await Promise.all([
+      const email = (s.user.email || '').toLowerCase();
+      const [p, a, h, sp] = await Promise.all([
         supabase.from('profiles').select(FIELDS).eq('id', uid).maybeSingle(),
         supabase.from('applications').select('ref,kind,status,created_at,answers').eq('user_id', uid).order('created_at', { ascending: false }),
         supabase.from('admin_emails').select('email').limit(1),
+        supabase.from('project_people').select('project_id,role,projects(title,host)').eq('email', email),
       ]);
       setMe(p.data ? profOf(p.data) : null);
       setApps((a.data || []).map((r: any) => ({ ref: r.ref, kind: r.kind, status: r.status, ts: Date.parse(r.created_at), answers: r.answers || {} })));
       setHub(!!(h.data && h.data.length));
+      setSpaces((sp.data || []).map((r: any) => ({ project_id: r.project_id, role: r.role, title: r.projects?.title || 'Project', host: r.projects?.host || '' })));
     } catch {
       // Leave what we have; screens show a gentle error where it matters.
     }
@@ -75,13 +80,13 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Account>(() => ({
-    ready, session, isHub,
+    ready, session, isHub, spaces: as ? [] : spaces,
     me: as ? as.me : me, apps: as ? as.apps : apps, viewing: !!as,
     reload: async () => { const { data } = await supabase.auth.getSession(); await load(data.session); },
     signOut: async () => { setAs(null); await supabase.auth.signOut(); await load(null); },
     patchMe: (p) => { if (!as) setMe((m) => (m ? { ...m, ...p } : m)); },
     viewAs, endViewAs: () => setAs(null),
-  }), [ready, session, me, apps, isHub, as, load, viewAs]);
+  }), [ready, session, me, apps, isHub, spaces, as, load, viewAs]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

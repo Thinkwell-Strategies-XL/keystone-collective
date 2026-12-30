@@ -8,8 +8,11 @@ export type Cta = { label: string; href?: Href; action?: 'later'; kind?: 'primar
 export type Next = { stage: number; tag: string; icon?: IconName; h: string; p: string; ctas: Cta[]; bar?: number };
 
 // draftStep: how far they got in an unsent application on this device; totalSteps counts its steps.
-export function nextStep(me: Profile, apps: Application[], profileLater: boolean, draftStep = 0, totalSteps = 0): Next {
+export function nextStep(me: Profile, apps: Application[], profileLater: boolean, draftStep = 0, totalSteps = 0, onTeam = false): Next {
   const t = me.type, fl = FLOWS[t];
+  if (onTeam) {
+    return { stage: 5, tag: 'Your project', icon: 'check', h: 'Your project space is open', p: 'See the milestones, read the latest updates and meet the team.' + (t === 'student' ? ' Post an update each week.' : ''), ctas: [{ label: 'Open project space', href: '/spaces' }] };
+  }
   const last = apps.filter((a) => a.kind === t).sort((x, y) => y.ts - x.ts)[0];
   const browse: Cta[] = t === 'university' ? [] : [{ label: t === 'community' ? 'See the project bank' : 'Browse open projects', href: '/projects', kind: 'ghost' }];
 

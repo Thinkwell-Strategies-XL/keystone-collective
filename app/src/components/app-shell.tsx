@@ -12,11 +12,15 @@ import { Logo } from './ui';
 
 type Item = { href: Href; path: string; label: string; short: string; icon: IconName };
 
-function useItems(): Item[] {
-  const { me } = useAccount();
+function useItems(wide: boolean): Item[] {
+  const { me, spaces } = useAccount();
+  const team: Item = { href: '/spaces', path: '/spaces', label: 'My project', short: 'Team', icon: 'flag' };
+  const apply: Item = { href: '/application', path: '/application', label: 'My application', short: 'Apply', icon: 'app' };
+  // On phones there's room for five tabs: once someone is on a team, Team takes Apply's place.
+  const lead = wide ? (spaces.length ? [team, apply] : [apply]) : [spaces.length ? team : apply];
   return [
     { href: '/', path: '/', label: 'Home', short: 'Home', icon: 'home' },
-    { href: '/application', path: '/application', label: 'My application', short: 'Apply', icon: 'app' },
+    ...lead,
     { href: '/projects', path: '/projects', label: me?.type === 'community' ? 'Project bank' : 'Open projects', short: 'Projects', icon: 'folder' },
     { href: '/members', path: '/members', label: 'Members', short: 'Members', icon: 'users' },
     { href: '/profile', path: '/profile', label: 'Profile', short: 'Profile', icon: 'user' },
@@ -28,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { me, isHub: hub, signOut, viewing, endViewAs } = useAccount();
   const isHub = hub && !viewing;
   const path = usePathname();
-  const items = useItems();
+  const items = useItems(width >= WIDE);
   const [sheet, setSheet] = useState(false);
   const t = me ? TYPES[me.type] : TYPES.company;
   const on = (p: string) => (p === '/' ? path === '/' : path.startsWith(p));

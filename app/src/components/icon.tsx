@@ -15,6 +15,8 @@ const P: Record<string, string> = {
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6L6 18',
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  plus: 'M12 5v14M5 12h14',
   eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 

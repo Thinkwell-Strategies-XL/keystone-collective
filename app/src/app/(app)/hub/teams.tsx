@@ -1,8 +1,10 @@
 // Hub teams: each project with its host, sponsor and students, plus students not on a team yet.
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { HubHead, Panel, Pill2, StatusPill } from '@/components/hub-ui';
-import { Txt } from '@/components/ui';
+import { TeamEditor } from '@/components/team-editor';
+import { Button, Txt } from '@/components/ui';
 import { TYPES } from '@/lib/data';
 import { FORMS, type Opt } from '@/lib/forms';
 import { PROJECT_STATUS, useHub, type HubApp } from '@/lib/hub';
@@ -10,6 +12,7 @@ import { C, F, R } from '@/lib/theme';
 
 export default function Teams() {
   const h = useHub();
+  const [editing, setEditing] = useState<string | null>(null);
   const by = (pid: string, k: string) => h.apps.filter((a) => a.project_id === pid && a.kind === k);
   const live = h.projects.filter((p) => p.status !== 'closed');
   const pool = h.apps.filter((a) => a.kind === 'student' && !a.project_id && a.status !== 'declined' && a.status !== 'withdrawn');
@@ -19,7 +22,7 @@ export default function Teams() {
 
   return (
     <View style={{ gap: 18 }}>
-      <HubHead title="Teams" sub="Every project with its host, sponsor and students. Open a person to review or match them." />
+      <HubHead title="Teams" sub="Every project with its host, sponsor and students from the applications. Add people to a project space so they can work in it." />
       {live.length ? live.map((p) => {
         const host = h.apps.find((a) => a.ref === p.source_ref) || by(p.id, 'community')[0];
         const spons = by(p.id, 'company'), studs = by(p.id, 'student'), need = p.students || 3;
@@ -41,6 +44,11 @@ export default function Teams() {
                 {Array.from({ length: Math.max(0, need - studs.length) }).map((_, i) => <Slot key={i} text="Open student seat" />)}
               </Col>
             </View>
+            <View style={st.acts}>
+              <Button label={editing === p.id ? 'Done' : 'Manage project space team'} kind="ghost" small onPress={() => setEditing(editing === p.id ? null : p.id)} testID="tm-open" />
+              <Button label="Open project space" kind="link" icon="arrow" onPress={() => router.push({ pathname: '/spaces/[id]', params: { id: p.id } })} testID="sp-open" />
+            </View>
+            {editing === p.id ? <View style={st.editor}><TeamEditor projectId={p.id} /></View> : null}
           </Panel>
         );
       }) : <Txt k="muted">No projects yet. Add one in the project bank.</Txt>}
@@ -76,6 +84,8 @@ function Person({ a, sub, onPress }: { a: HubApp; sub: string; onPress: () => vo
 }
 
 const st = StyleSheet.create({
+  acts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 },
+  editor: { borderTopWidth: 1, borderTopColor: C.line, paddingTop: 14 },
   cols: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   col: { flexGrow: 1, flexBasis: 240, gap: 8 },
   colT: { fontFamily: F.bold, fontSize: 12, letterSpacing: 0.8, textTransform: 'uppercase', color: C.muted },
