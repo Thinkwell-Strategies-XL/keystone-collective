@@ -14,3 +14,10 @@
   for = "/img/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# The new React + Expo app lives in app/ and is built separately; don't serve its source files.
+[[redirects]]
+  from = "/app/*"
+  to = "/"
+  status = 404
+  force = true
