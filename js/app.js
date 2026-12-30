@@ -50,6 +50,16 @@ const F = {
     { l: 'Company', h: 'About your company', fields: [['phone', 'Phone', 'tel', 0], ['size', 'Company size', 'select', 1, '', ['1 to 49', '50 to 249', '250 to 999', '1,000 or more']], ['budget', 'Where would this budget come from?', 'select', 0, '', ['Talent and recruiting', 'Community relations', 'Foundation or giving', 'Not sure yet']], ['hire', 'Roles you hire for', 'textarea', 0, 'e.g. Software engineers, process engineers, analysts']] },
     { l: 'Membership', h: 'Choose a membership', sub: 'You can change this with the Hub team before you sign anything.', fields: [['tier', 'Membership', 'cards', 1, '', tiers]], note: 'Pilot pricing. Each project also has a coordination fee and student stipends, shown on the review screen.' },
     { l: 'Project', h: 'Pick a project', sub: 'Each one comes from a community group we have already reviewed.', fields: [['project', 'Project', 'cards', 1, '', projOpts], ['goals', 'Anything we should know about your goals?', 'textarea', 0, 'Skills you hire for, neighborhoods you care about…']] },
+    { l: 'Terms', keep: 1, h: 'Your contribution terms', sub: 'Tell us any conditions on your support. Everything here goes into your sponsor agreement, and the Hub team confirms each term with you before anything is signed.', fields: [
+      ['use', 'How can your contribution be used?', 'cards', 1, '', [{ v: 'flex', k: 'Most flexible', t: 'Wherever it helps most', d: 'The Hub team places it with the best-fit project.' }, { v: 'focus', k: 'Focused', t: 'Within a focus I set', d: 'An area, neighborhood or group you name below.' }, { v: 'project', k: 'Restricted', t: 'Only the project I picked', d: 'Your funds go to that one project.' }]],
+      ['focus', 'Focus areas, neighborhoods or groups you want to support', 'textarea', 0, 'e.g. West End neighborhoods, first-generation students, food access'],
+      ['recog', 'How should we recognize you?', 'checks', 0, '', ['Logo at the showcase and in the impact report', 'Named as sponsor in project updates', 'Keep our support anonymous']],
+      ['ip', 'Who should own the finished work?', 'select', 1, '', ['The host keeps it (standard)', 'The host keeps it, and we get a license to reuse it', 'We need to discuss this first']],
+      ['conf', 'Confidentiality', 'select', 1, '', ['No special needs', 'Students sign an NDA before starting', 'We need to discuss this first']],
+      ['report', 'Reporting you need', 'select', 1, '', ['Standard end-of-term impact report', 'End-of-term report plus a mid-term check-in', 'A custom report (describe it below)']],
+      ['pay', 'How would you like to pay?', 'select', 1, '', ['One invoice for the year', 'An invoice each term', 'Through our purchase order process']],
+      ['receipt', 'Do you need a charitable tax receipt for any part of this?', 'select', 1, '', ['No, this is a business expense', 'Yes, for part of it', 'Not sure']],
+      ['terms', 'Any other conditions or stipulations?', 'textarea', 0, 'e.g. Students must be 18 or older, approval before any public mention, no weekend work']], note: 'A charitable receipt only covers gifts made through our fiscal sponsor, not membership or coordination fees.' },
     { l: 'Mentors', h: 'Who will mentor the team?', sub: 'Plan on about 2 hours a week per mentor. Two mentors is usual.', fields: [['m1name', 'Mentor 1 name', 'text', 1], ['m1email', 'Mentor 1 email', 'email', 1], ['m2name', 'Mentor 2 name', 'text', 0], ['m2email', 'Mentor 2 email', 'email', 0], ['extras', 'Your team can also', 'checks', 0, '', ['Host one site visit for the student team', 'Join the end-of-term showcase panel', 'Interview students from the project for open roles']]] },
     { l: 'Review', kind: 'review', h: 'Review and send', sub: 'Nothing is charged today. The Hub team confirms your project, then sends the agreement and invoice.', invoice: true, fields: [['agree', 'Before you send', 'checks', 1, '', ['I have authority to start a sponsorship for my company', 'I understand this is a business expense and not a charitable gift']]] },
     { l: 'Done', kind: 'done', h: 'You are in. Welcome to the Collective.', sub: 'The Hub team will reach out within 3 business days to confirm your project and introduce your mentors to the host.' }],
@@ -70,7 +80,7 @@ const F = {
     { l: 'Welcome', kind: 'intro', h: 'Bring a real problem. Get a team for a semester.', sub: 'Community groups host projects for free. A sponsoring company covers your seat, and 2 to 4 trained students build it.',
       bens: [['Free for you, always', 'Your seat is paid for by a company sponsor.'], ['Skilled, supported students', 'Every student is Hub Ready, and our team checks in weekly.'], ['You keep what gets built', 'Code, designs and documents are yours at the end of the term.']] },
     { l: 'Organization', h: 'Your organization', fields: [['otype', 'Type', 'select', 1, '', ['501(c)(3) nonprofit', 'School or district', 'Faith-based group', 'Neighborhood association', 'Other']], ['phone', 'Phone', 'tel', 0], ['zip', 'ZIP code', 'text', 1], ['web', 'Website', 'url', 0, 'https://']] },
-    { l: 'Problem', h: 'The problem', sub: 'Plain words are best. We help you shape it into a project.', fields: [['problem', 'What is the problem?', 'textarea', 1, 'e.g. We track donations on paper and run out of the wrong things.'], ['result', 'What would a good result look like by the end of the term?', 'textarea', 1, 'e.g. A simple tracker our volunteers can use on a phone.'], ['area', 'Closest area', 'select', 1, '', ['Software or data', 'Engineering or making', 'Business or operations', 'Design or marketing', 'Not sure']]] },
+    { l: 'Problem', keep: 1, h: 'What are you up against?', sub: 'You don’t need a project in mind. Tell us what you see, and we’ll shape it into one together.', fields: [['clarity', 'Where are you starting from?', 'cards', 1, '', [{ v: 'idea', k: 'We have an idea', t: 'We know what we need', d: 'Tell us the problem and the fix you have in mind.' }, { v: 'problem', k: 'Most groups start here', t: 'We know the problem, not the fix', d: 'Share what you see. The Hub team runs a short scoping call with you.' }]], ['problem', 'What is the problem?', 'textarea', 1, 'e.g. We run out of the wrong food every month, and nobody knows until the shelves are empty.'], ['who', 'Who does it affect, and how?', 'textarea', 0, 'e.g. About 300 families a week, and the volunteers who restock'], ['tried', 'What have you tried so far?', 'textarea', 0, 'e.g. A paper sign-out sheet and a shared spreadsheet that nobody updates'], ['result', 'If this went well, what would be different by the end of the term?', 'textarea', 0, 'Not sure yet? Leave it blank. We’ll work it out with you.'], ['area', 'Closest area', 'select', 1, '', ['Software or data', 'Engineering or making', 'Business or operations', 'Design or marketing', 'Not sure']]], note: 'Not sure what you need? That’s normal. Your insight into the problem is the most useful part. The Hub team turns it into a project brief with you.' },
     { l: 'Capacity', h: 'Can you support a team?', sub: 'Honest answers get better matches.', fields: [['contact', 'Who will meet the students each week?', 'select', 1, '', ['A staff member', 'A board member or volunteer', 'Not sure yet']], ['hours', 'Hours a week you can give', 'select', 1, '', ['About 1 hour', '2 to 3 hours', 'More than 3 hours']], ['flags', 'Check any that apply', 'checks', 0, '', ['Students would work with children under 18', 'Students would see private client data', 'We can host students on site']]] },
     { l: 'Review', kind: 'review', h: 'Check and send', sub: 'Every application is scored on the same five-part rubric.', fields: [['agree', 'Before you send', 'checks', 1, '', ['The information here is accurate', 'We agree to the host guidelines and safeguarding policy', 'Sponsors may see a short description of our project']]], note: 'If students will work with children, they complete a background check and safeguarding training before day one.' },
     { l: 'Done', kind: 'done', h: 'Application received.', sub: 'You will hear from the Hub team within 10 business days. Approved projects join the project bank, where sponsors choose them or we match them.' }],
@@ -99,6 +109,8 @@ const jf = () => JOIN.steps[0].fields.filter(f => !(user && (f.id === 'password'
 const loadDraft = () => { try { const d = JSON.parse(localStorage.getItem('kc-drafts') || 'null'); if (d && d.a) { Object.assign(st.a, d.a); st.step = d.step || {}; } } catch (e) {} };
 const saveDraft = () => { try { const a = Object.assign({}, st.a, { join: Object.assign({}, st.a.join, { password: '' }) }); localStorage.setItem('kc-drafts', JSON.stringify({ a, step: st.step })); } catch (e) {} };
 
+const profOf = p => ({ id: p.id, type: p.type, name: p.name, email: p.email, org: p.org, title: p.title || '', onboarding: p.onboarding || null, bio: p.bio || '', website: p.website || '', linkedin: p.linkedin || '', tags: p.tags || [], extra: p.extra || {}, show: p.show_in_directory !== false, pstatus: p.profile_status || 'draft', note: p.review_note || '', prefs: p.prefs || {} });
+const appOf = r => ({ ref: r.ref, kind: r.kind, status: r.status, ts: Date.parse(r.created_at), answers: r.answers || {} });
 async function loadAccount() {
   me = null; apps = {}; user = null; isHub = false;
   if (sb) {
@@ -106,10 +118,10 @@ async function loadAccount() {
       const { data } = await sb.auth.getSession();
       user = data && data.session ? data.session.user : null;
       if (user) {
-        const { data: p } = await sb.from('profiles').select('type,name,email,org,title,onboarding').eq('id', user.id).maybeSingle();
-        if (p) me = { type: p.type, name: p.name, email: p.email, org: p.org, title: p.title || '', onboarding: p.onboarding || null };
-        const { data: rows } = await sb.from('applications').select('ref,kind,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false });
-        (rows || []).forEach(r => { apps[r.ref] = { ref: r.ref, kind: r.kind, status: r.status, ts: Date.parse(r.created_at) }; });
+        const { data: p } = await sb.from('profiles').select('type,name,email,org,title,onboarding,bio,website,linkedin,tags,extra,show_in_directory,profile_status,review_note,prefs').eq('id', user.id).maybeSingle();
+        if (p) me = profOf(p);
+        const { data: rows } = await sb.from('applications').select('ref,kind,status,created_at,answers').eq('user_id', user.id).order('created_at', { ascending: false });
+        (rows || []).forEach(r => { apps[r.ref] = appOf(r); });
         const hub = await sb.from('admin_emails').select('email').limit(1);
         isHub = !!(hub.data && hub.data.length);
       }
@@ -171,6 +183,7 @@ const IC = {
   shield: '<path d="M12 3 4.5 6v6c0 4.5 3.2 7.7 7.5 9 4.3-1.3 7.5-4.5 7.5-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
   out: '<path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 8l-4 4 4 4M6 12h10"/>',
   site: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.5 5.7 3.5 9s-1 6.3-3.5 9c-2.5-2.7-3.5-5.7-3.5-9S9.5 5.7 12 3z"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.6c2.5.2 4.3 2 5 4.9"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
 };
 const ico = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -185,7 +198,7 @@ function authShell(inner) {
 }
 function appShell(main, on, title) {
   const t = me ? TYPES[me.type] : null;
-  const items = [['account', 'home', 'Home'], me ? [me.type, 'app', 'My application'] : null, ['projects', 'grid', me && me.type === 'community' ? 'Project bank' : 'Open projects'], ['join', 'user', 'Profile'], isHub ? ['hub', 'shield', 'Hub workspace'] : null].filter(Boolean);
+  const items = [['account', 'home', 'Home'], me ? [me.type, 'app', 'My application'] : null, ['profile', 'user', 'Profile'], ['members', 'people', 'Members'], ['projects', 'grid', me && me.type === 'community' ? 'Project bank' : 'Open projects'], isHub && !st.viewAs ? ['hub', 'shield', 'Hub workspace'] : null].filter(Boolean);
   const nm = me ? me.name : (user ? user.email : '');
   return `<div class="ap">
     <aside class="ap-nav" id="apnav" aria-label="Main">
@@ -194,12 +207,13 @@ function appShell(main, on, title) {
       <div class="ap-foot">
         ${me ? `<div class="ap-me"><span class="av" style="background:${t.acc}${t.dark ? ';color:var(--ink)' : ''}">${esc((nm || '?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(nm)}</b><small>${esc(me.org)}</small></div></div>` : ''}
         <a class="ap-l" href="#home">${ico('site', 18)}<span>Keystone website</span></a>
-        <button type="button" class="ap-l" id="signout">${ico('out', 18)}<span>Sign out</span></button>
+        ${st.viewAs ? '' : `<button type="button" class="ap-l" id="signout">${ico('out', 18)}<span>Sign out</span></button>`}
       </div>
     </aside>
     <div class="ap-scrim" id="apscrim"></div>
     <div class="ap-body">
       <header class="ap-top"><button type="button" class="ap-menu" id="apmenu" aria-label="Open menu" aria-controls="apnav" aria-expanded="false">${ico('menu', 22)}</button><a class="ap-logo m" href="#account">${KD}</a><span class="ap-title">${esc(title || '')}</span></header>
+      ${st.viewAs ? `<div class="va" role="status">${ico('shield', 18)}<span>Viewing as <b>${esc(me.name)}</b> · ${esc(me.org)} · read only</span><button type="button" id="va-exit">Back to Hub workspace</button></div>` : ''}
       <main class="ap-main">${main}</main>
     </div></div>`;
 }
@@ -261,6 +275,61 @@ async function saveOnb(skipped) {
   try { if (sb && user) await sb.from('profiles').update({ onboarding: data, onboarded_at: new Date().toISOString() }).eq('id', user.id); } catch (e) {}
 }
 
+const FOCUS = ['Software and data', 'Engineering and making', 'Design and marketing', 'Business and operations', 'Education and youth', 'Food access', 'Health and wellness', 'Housing and neighborhoods', 'Environment'];
+const PX = {
+  company: [['industry', 'Industry', 'e.g. Engineering and construction'], ['hires', 'What you hire for', 'e.g. Software engineers, process engineers, analysts']],
+  university: [['programs', 'Programs or offices involved', 'e.g. Speed School, Career Center, service learning']],
+  community: [['serves', 'Who you serve', 'e.g. About 300 families a week in west Louisville'], ['hoods', 'Neighborhoods', 'e.g. Portland, Shawnee, Russell']],
+  student: [['major', 'Major', 'e.g. Industrial engineering'], ['grad', 'Expected graduation', 'e.g. May 2028'], ['skills', 'Skills', 'e.g. Python, CAD, Figma']]
+};
+const PST = { draft: ['Draft', 'Not visible yet. Fill this in and submit it. The Hub team reviews every profile before other members can see it.'], submitted: ['Waiting for review', 'Thanks! The Hub team is reviewing your profile. We’ll email you once it’s live. You can keep editing in the meantime.'], live: ['Live', 'Members can see your profile in the directory. Changes you save show right away.'], changes: ['Changes requested', ''] };
+const profOk = p => (p.bio || '').trim().length >= 30 && (p.tags || []).length > 0;
+function dirCard(p, preview) {
+  const t = TYPES[p.type] || TYPES.company, ex = p.extra || {}, px = PX[p.type] || [];
+  const facts = px.map(([k, l]) => ex[k] ? `<div><dt>${esc(l)}</dt><dd>${esc(ex[k])}</dd></div>` : '').join('');
+  return `<article class="mc${preview ? ' prev' : ''}" style="--c:${t.acc};--t:${t.accs}"><div class="mc-h"><span class="av" style="background:${t.acc}${t.dark ? ';color:var(--ink)' : ''}">${esc((p.org || p.name || '?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(p.org || 'Your organization')}</b><small>${esc(p.name || '')}${p.title ? ' · ' + esc(p.title) : ''}</small></div><span class="mc-k">${esc(t.label)}</span></div>
+    <p class="mc-bio">${esc(p.bio || (preview ? 'Your “About” text shows here.' : ''))}</p>${facts ? `<dl class="mc-f">${facts}</dl>` : ''}
+    ${(p.tags || []).length ? `<div class="tags">${p.tags.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}
+    ${p.website || p.linkedin ? `<div class="mc-l">${p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${ico('site', 16)} Website</a>` : ''}${p.linkedin ? `<a href="${esc(p.linkedin)}" target="_blank" rel="noopener">${ico('user', 16)} LinkedIn</a>` : ''}</div>` : ''}</article>`;
+}
+function renderProfile() {
+  const p = st.pf || (st.pf = { bio: me.bio, website: me.website, linkedin: me.linkedin, tags: [...me.tags], extra: Object.assign({}, me.extra), show: me.show });
+  const ro = !!st.viewAs, s = PST[me.pstatus] || PST.draft, live = me.pstatus === 'live';
+  const pv = Object.assign({}, me, p);
+  const fld = (id, label, val, ph, type) => `<label class="fld"><span>${esc(label)}</span>${type === 'area' ? `<textarea id="up-${id}" rows="4" placeholder="${esc(ph || '')}">${esc(val || '')}</textarea>` : `<input id="up-${id}" type="${type || 'text'}" value="${esc(val || '')}" placeholder="${esc(ph || '')}">`}</label>`;
+  return `<div class="pg"><div class="pg-h"><h1 id="fh" tabindex="-1">Your profile</h1><p class="sub">This is how other Keystone members see ${esc(me.org)} once the Hub team approves it.</p></div>
+    <div class="pstat pst-${esc(me.pstatus)}"><b>${esc(s[0])}</b><span>${esc(me.pstatus === 'changes' ? 'The Hub team asked for a few changes: ' + (me.note || 'see your email.') : s[1])}</span></div>
+    <div class="pf-grid"><form class="pf" id="pf" novalidate><fieldset${ro ? ' disabled' : ''}>
+      ${fld('bio', 'About ' + (me.type === 'student' ? 'you' : 'your organization'), p.bio, me.type === 'student' ? 'What you study, what you like building, and what you want to learn.' : 'What you do, who you serve, and why you joined Keystone.', 'area')}
+      <p class="hint">At least a sentence or two.</p>
+      <div class="pf-tags"><span class="lbl">Focus areas <span class="req" aria-hidden="true">*</span></span><div class="chips">${FOCUS.map(x => `<button type="button" class="chipb${p.tags.includes(x) ? ' on' : ''}" data-tag="${esc(x)}" aria-pressed="${p.tags.includes(x)}">${esc(x)}</button>`).join('')}</div></div>
+      <div class="grid2">${(PX[me.type] || []).map(([k, l, ph]) => fld('x-' + k, l, p.extra[k], ph)).join('')}</div>
+      <div class="grid2">${fld('website', 'Website', p.website, 'https://', 'url')}${fld('linkedin', 'LinkedIn', p.linkedin, 'https://linkedin.com/…', 'url')}</div>
+      ${me.type === 'student' ? `<label class="tgl"><input type="checkbox" id="up-show"${p.show ? ' checked' : ''}><span><b>Show me in the member directory</b><small>Turn this off to stay hidden. The Hub team and your project team can still see you.</small></span></label>` : ''}
+      <p class="muted pf-acct">Name, organization and role come from your account. <a href="#join">Edit account details</a></p>
+      ${ro ? '' : `<div class="pf-acts"><span class="status" id="pf-msg" role="status"></span><button type="button" class="btn ghost" id="pf-save">${live ? 'Save changes' : 'Save draft'}</button>${live ? '' : `<button type="button" class="btn go" id="pf-submit">${me.pstatus === 'submitted' ? 'Save and keep in review' : 'Submit for review'}</button>`}</div>`}
+    </fieldset></form>
+    <aside class="pf-prev"><p class="lbl">How members see you</p>${dirCard(pv, true)}</aside></div></div>`;
+}
+function renderMembers() {
+  if (me.pstatus !== 'live' && !isHub) return `<div class="pg"><div class="pg-h"><h1 id="fh" tabindex="-1">Members</h1></div><div class="empty"><b>The directory opens once your profile is live.</b><p>Finish your profile and submit it. Once the Hub team approves it, you can see everyone else in Keystone.</p><div class="ctas" style="justify-content:center"><a class="btn go" href="#profile">Finish my profile</a></div></div></div>`;
+  const d = st.dir;
+  if (!d) { loadDir(); return `<div class="pg"><div class="pg-h"><h1 id="fh" tabindex="-1">Members</h1></div>${loading()}</div>`; }
+  const f = st.dirF || (st.dirF = { k: '', q: '' }), q = f.q.trim().toLowerCase();
+  const list = d.filter(p => (!f.k || p.type === f.k) && (!q || [p.org, p.name, p.bio, (p.tags || []).join(' ')].join(' ').toLowerCase().includes(q)));
+  const chip = (k, l) => `<button type="button" class="chipb${f.k === k ? ' on' : ''}" data-dk="${k}">${esc(l)}</button>`;
+  return `<div class="pg"><div class="pg-h"><h1 id="fh" tabindex="-1">Members</h1><p class="sub">Everyone in Keystone with a live profile. Students can choose to stay hidden.</p></div>
+    <div class="dirbar"><label class="srch">${ico('grid', 18)}<input id="dir-q" type="search" placeholder="Search by name, organization or focus" value="${esc(f.q)}" aria-label="Search members"></label><div class="chips">${chip('', 'Everyone')}${Object.keys(TYPES).map(k => chip(k, { company: 'Companies', university: 'Universities', community: 'Community groups', student: 'Students' }[k])).join('')}</div></div>
+    <div class="mcs" id="dir-list">${list.map(p => dirCard(p)).join('') || '<div class="empty"><b>No one matches that yet.</b><p>Try a different search.</p></div>'}</div></div>`;
+}
+async function loadDir() { if (!sb || loadDir.busy) return; loadDir.busy = true; const { data } = await sb.from('directory').select('*').order('org'); st.dir = data || []; loadDir.busy = false; if (st.route === 'members') render(); }
+function renderSubmitted(t) {
+  const fl = F[t], mine = Object.values(apps).filter(x => x.kind === t).sort((x, y) => y.ts - x.ts);
+  const lab = id => { for (const s of fl.steps) for (const f of s.fields || []) if (f.id === id) return [f.label, f]; return [id, null]; };
+  const val = (f, v) => f && f.type === 'cards' ? (optsOf(f).find(o => o.v === v) || {}).t || v : Array.isArray(v) ? v.join(', ') : v;
+  return `<div class="pg pg-narrow"><div class="pg-h"><h1 id="fh" tabindex="-1">${esc(fl.title)}</h1><p class="sub">${st.viewAs ? 'What this member sent. Drafts they haven’t sent stay on their own device.' : 'What you sent.'}</p></div>${mine.map(x => `<section class="dc"><div class="ar"><div><b>Ref ${esc(x.ref)}</b><small>Sent ${esc(fmtDate(x.ts))}</small></div><span class="st st-${esc(x.status)}">${esc(STATUS[x.status] || x.status)}</span></div><dl class="rev">${Object.keys(x.answers).filter(k => k !== 'agree' && x.answers[k] !== '' && !(Array.isArray(x.answers[k]) && !x.answers[k].length)).map(k => { const [l, f] = lab(k); return `<div><dt>${esc(l)}</dt><dd>${esc(val(f, x.answers[k]))}</dd></div>`; }).join('')}</dl></section>`).join('') || '<div class="empty"><b>Nothing sent yet.</b></div>'}</div>`;
+}
+
 function renderProjects() {
   const t = me ? me.type : '';
   const lead = { company: 'Every project here was vetted and scored by the Hub team. Pick one when you send your sponsor application, or ask us to match you.', community: 'These are the projects waiting for a sponsor and a team. Yours joins them once the Hub team approves it.', student: 'These are the kinds of projects student teams build. You’re matched to one after you’re Hub Ready.', university: 'These are the projects your students could join this term.' }[t] || '';
@@ -313,6 +382,7 @@ function nextStep() {
   const mine = Object.values(apps).filter(x => x.kind === t).sort((x, y) => y.ts - x.ts), last = mine[0];
   const ds = st.step[t] || 0, draft = !last && ds > 0 && ds < fl.steps.length - 1;
   const browse = ['company', 'student', 'community'].includes(t) ? `<a class="btn ghost" href="#projects">${t === 'community' ? 'See the project bank' : 'Browse open projects'}</a>` : '';
+  if (['draft', 'changes'].includes(me.pstatus) && !st.pfLater) return { stage: 2, tag: me.pstatus === 'changes' ? 'Changes requested' : 'Your next step', h: me.pstatus === 'changes' ? 'Update your profile' : 'Create your profile', p: me.pstatus === 'changes' ? 'The Hub team asked for a few changes before your profile goes live.' : 'Your profile goes live to other Keystone members once the Hub team approves it. It takes about 3 minutes.', cta: `<a class="btn go" href="#profile">${me.pstatus === 'changes' ? 'Update profile' : 'Create my profile'} ${ico('arrow', 18)}</a><button type="button" class="btn ghost" id="pf-later">Do this later</button>` };
   if (!last && !draft) return { stage: 2, tag: 'Your next step', h: fl.title, p: `About ${t === 'community' ? '10' : '5'} minutes. It saves as you go, so you can stop and come back.`, cta: `<a class="btn go" href="#${t}">Start application ${ico('arrow', 18)}</a>${browse}` };
   if (draft) { const pct = Math.round(ds / (fl.steps.length - 1) * 100); return { stage: 2, tag: 'Pick up where you left off', h: `Finish your application`, p: `You’re on step ${ds + 1} of ${fl.steps.length - 1}. Your answers are saved on this device.`, bar: pct, cta: `<a class="btn go" href="#${t}">Continue ${ico('arrow', 18)}</a>` }; }
   const s = last.status;
@@ -334,7 +404,9 @@ function renderDash() {
     <section class="trk" aria-label="Your progress"><h2>Your progress</h2><ol>${steps.map((s, i) => `<li class="${i < n.stage ? 'done' : i === n.stage ? 'cur' : ''}"><span class="dot">${i < n.stage ? ico('check', 14) : i + 1}</span><span class="lb">${esc(s)}</span>${i === n.stage ? '<span class="now">You’re here</span>' : ''}</li>`).join('')}</ol></section>
     <div class="cards3">
       <section class="dc"><h3>${ico('app', 18)} Your application</h3>${appCard}</section>
-      <section class="dc"><h3>${ico('user', 18)} Your setup</h3>${ob.length ? `<div class="tags">${ob.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '<p class="muted">You skipped setup. It takes under a minute.</p>'}<a class="link" href="#welcome">${ob.length ? 'Edit answers' : 'Finish setup'} ${ico('arrow', 16)}</a></section>
+      <section class="dc"><h3>${ico('user', 18)} Your profile</h3><span class="st pst-${esc(me.pstatus)}">${esc((PST[me.pstatus] || PST.draft)[0])}</span><p class="muted">${me.pstatus === 'live' ? (me.type === 'student' && !me.show ? 'Approved. Hidden from the directory by your choice.' : 'Members can find you in the directory.') : 'Other members see you once the Hub team approves it.'}</p><a class="link" href="#profile">${me.pstatus === 'draft' ? 'Create profile' : 'Edit profile'} ${ico('arrow', 16)}</a></section>
+      ${me.type === 'company' ? `<section class="dc"><h3>${ico('mail', 18)} Project updates</h3><p class="muted">Once you’re matched, how often should we send updates? You’re always invited to the end-of-term showcase.</p><div class="upd" role="radiogroup" aria-label="Project updates">${[['weekly', 'Weekly updates'], ['milestones', 'Milestones only'], ['end', 'Only at the end']].map(([v, l]) => `<button type="button" role="radio" class="chipb${(me.prefs.updates || 'milestones') === v ? ' on' : ''}" aria-checked="${(me.prefs.updates || 'milestones') === v}" data-upd="${v}">${l}</button>`).join('')}</div><span class="status" id="upd-msg" role="status"></span></section>` : ''}
+      <section class="dc"><h3>${ico('check', 18)} Your setup</h3>${ob.length ? `<div class="tags">${ob.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '<p class="muted">You skipped setup. It takes under a minute.</p>'}<a class="link" href="#welcome">${ob.length ? 'Edit answers' : 'Finish setup'} ${ico('arrow', 16)}</a></section>
       <section class="dc"><h3>${ico('mail', 18)} Need a hand?</h3><p class="muted">A person on the Hub team reads every message.</p><a class="link" href="mailto:support@thinkwellstrategies.com">support@thinkwellstrategies.com</a></section>
     </div></div>`;
 }
@@ -346,7 +418,7 @@ function renderFlow(key) {
   if (s.kind === 'intro') body = `<ul class="bens">${s.bens.map(([b, t]) => `<li><i>${tick(c.dark ? '#1D2433' : '#fff')}</i><div><b>${esc(b)}</b><span>${esc(t)}</span></div></li>`).join('')}</ul>`;
   else if (s.kind === 'review') body = (s.invoice ? invoiceHTML() : '') + reviewHTML(key) + s.fields.map(f => fieldHTML(key, f)).join('');
   else if (s.kind === 'done') { const r = st.sent; body = `<div class="okmark">${tick(c.dark ? '#7A5A10' : c.acc)}</div><p class="status">${r ? (r.saved ? `Reference <b>${esc(r.id)}</b>. Saved to your account and sent to the Hub team.` : `Something went wrong and this was not sent: ${esc(r.err || 'please try again')}. Your answers are still saved on this device.`) : ''}</p><div class="ctas"><a class="btn dark" href="#account">Go to my account</a></div>`; }
-  else body = fieldsBlock(key, s.fields);
+  else body = s.keep ? s.fields.map(f => fieldHTML(key, f)).join('') : fieldsBlock(key, s.fields);
   if (s.note) body += `<div class="note">${esc(s.note)}</div>`;
   const nextLbl = s.kind === 'intro' ? 'Get started' : s.kind === 'review' ? 'Send application' : 'Continue';
   return `<div class="wrap">
@@ -386,19 +458,23 @@ function render() {
     const pre = r.split('-')[1];
     if (me && pre && me.type === pre && !st.a.join._edit) { location.hash = pre; return; }
     setAcc(app, st.a.join.type || pre || (me && me.type));
+    if (st.viewAs) { location.hash = 'profile'; return; }
     const v = renderJoin(TYPES[pre] ? pre : '');
     app.innerHTML = me ? appShell(`<div class="pg pg-narrow">${v}</div>`, 'join', 'Profile') : authShell(v);
   }
-  else if (r === 'welcome') { if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = renderOnb(); }
+  else if (r === 'welcome') { if (st.viewAs) { location.hash = 'account'; return; } if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = renderOnb(); }
   else if (r === 'account') {
     if (!me) { location.hash = user ? 'join' : 'signin'; return; }
-    if (!me.onboarding) { st.onb = { i: 0, a: {} }; location.hash = 'welcome'; return; }
+    if (!me.onboarding && !st.viewAs) { st.onb = { i: 0, a: {} }; location.hash = 'welcome'; return; }
     setAcc(app, me.type); app.innerHTML = appShell(renderDash(), 'account', 'Home');
   }
+  else if (r === 'profile') { if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = appShell(renderProfile(), 'profile', 'Profile'); }
+  else if (r === 'members') { if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = appShell(renderMembers(), 'members', 'Members'); }
   else if (r === 'projects') { if (!me) { location.hash = user ? 'join' : 'signin'; return; } setAcc(app, me.type); app.innerHTML = appShell(renderProjects(), 'projects', me.type === 'community' ? 'Project bank' : 'Open projects'); }
   else if (F[r]) {
     setAcc(app, r);
     if (!me) app.innerHTML = authShell(gate(r));
+    else if (st.viewAs) app.innerHTML = appShell(renderSubmitted(r), 'app', F[r].title);
     else if (me.type === r) app.innerHTML = focusShell(renderFlow(r), F[r].title);
     else app.innerHTML = appShell(`<div class="pg pg-narrow">${gate(r)}</div>`, 'app', 'Application');
   }
@@ -440,6 +516,7 @@ const go = () => { render.moved = true; render(); scrollTo({ top: 0 }); };
 
 addEventListener('submit', async e => {
   e.preventDefault();
+  if (st.viewAs) return;
   const form = e.target, key = form.dataset.k;
   if (!key || key === 'signin' || key === 'reset') return;
   readStep(key);
@@ -504,6 +581,30 @@ addEventListener('click', async e => {
   if (t.dataset.pw) { const i = document.getElementById(t.dataset.pw); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? 'Hide' : 'Show'; t.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); return; }
   if (t.id === 'google' && sb) { const f = $('#form'); if (f) readStep(f.dataset.k); saveDraft(); t.disabled = true; const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } }); if (error) { t.disabled = false; const e = $('#err'); if (e) e.textContent = error.message; } return; }
   if (t.id === 'signout' && sb) { await sb.auth.signOut(); me = null; user = null; apps = {}; isHub = false; notice = 'You’re signed out.'; location.hash = 'signin'; render(); return; }
+  if (t.id === 'va-exit') { endViewAs(); return; }
+  if (st.viewAs && (t.id === 'signout' || t.id === 'pf-save' || t.id === 'pf-submit' || t.dataset.upd || t.dataset.pick || t.id === 'startapp')) { e.preventDefault(); return; }
+  if (t.id === 'pf-later') { st.pfLater = true; render(); return; }
+  if (t.dataset.tag && st.pf) { readPf(); const v = t.dataset.tag, tg = st.pf.tags; st.pf.tags = tg.includes(v) ? tg.filter(x => x !== v) : [...tg, v]; const y = scrollY; render(); scrollTo({ top: y }); return; }
+  if (t.dataset.dk != null) { st.dirF.k = t.dataset.dk; render(); return; }
+  if ((t.id === 'pf-save' || t.id === 'pf-submit') && st.pf) {
+    readPf(); const p = st.pf, msg = $('#pf-msg'), sub = t.id === 'pf-submit';
+    if (sub && !profOk(p)) { msg.style.color = 'var(--err)'; msg.textContent = 'Add an “About” of at least a sentence or two, and pick at least one focus area.'; return; }
+    for (const u of [p.website, p.linkedin]) if (u && !/^https?:\/\/\S+\.\S+/.test(u)) { msg.style.color = 'var(--err)'; msg.textContent = 'Links need to start with https:// and be a full web address.'; return; }
+    t.disabled = true; msg.style.color = 'var(--mute)'; msg.textContent = 'Saving…';
+    const row = { bio: p.bio.trim(), website: p.website.trim(), linkedin: p.linkedin.trim(), tags: p.tags, extra: p.extra, show_in_directory: p.show };
+    if (sub || me.pstatus === 'changes' && sub) row.profile_status = 'submitted';
+    const { error } = sb ? await sb.from('profiles').update(row).eq('id', user.id) : { error: { message: 'Accounts are not connected.' } };
+    t.disabled = false;
+    if (error) { msg.style.color = 'var(--err)'; msg.textContent = error.message; return; }
+    Object.assign(me, { bio: row.bio, website: row.website, linkedin: row.linkedin, tags: row.tags, extra: row.extra, show: row.show_in_directory });
+    if (row.profile_status) me.pstatus = row.profile_status;
+    st.pf = null; st.dir = null; render(); const m2 = $('#pf-msg'); if (m2) { m2.style.color = 'var(--teal)'; m2.textContent = sub ? 'Sent to the Hub team for review.' : 'Saved.'; } return;
+  }
+  if (t.dataset.upd) {
+    me.prefs = Object.assign({}, me.prefs, { updates: t.dataset.upd }); render();
+    const { error } = sb ? await sb.from('profiles').update({ prefs: me.prefs }).eq('id', user.id) : { error: null };
+    const m3 = $('#upd-msg'); if (m3) { m3.style.color = error ? 'var(--err)' : 'var(--teal)'; m3.textContent = error ? error.message : 'Saved.'; } return;
+  }
   if (t.id === 'apmenu') { const o = document.body.classList.toggle('nav-open'); t.setAttribute('aria-expanded', o ? 'true' : 'false'); return; }
   if (t.dataset.pick) { st.a.company.project = t.dataset.pick; st.step.company = Math.max(st.step.company || 0, 1); saveDraft(); location.hash = 'company'; return; }
   if (t.dataset.ob != null && st.onb) { const q = ONB[me.type][st.onb.i - 1], v = t.dataset.ob; if (q.multi) { const c = st.onb.a[q.id] || []; st.onb.a[q.id] = c.includes(v) ? c.filter(x => x !== v) : [...c, v]; } else st.onb.a[q.id] = v; const keep = scrollY; render(); scrollTo({ top: keep }); return; }
@@ -523,16 +624,35 @@ addEventListener('click', async e => {
   else if (t.dataset.goto) { st.step[key] = +t.dataset.goto; saveDraft(); go(); }
   else if (t.id === 'startapp' && Object.values(apps).some(a => a.kind === me.type)) { st.step[me.type] = st.step[me.type] || 0; }
 });
-addEventListener('input', e => { const f = e.target.closest('#form'); if (!f) return; readStep(f.dataset.k); const box = e.target.closest('.bad'); if (box) { box.classList.remove('bad'); const m = box.querySelector('.msg'); if (m) m.textContent = ''; } });
+function readPf() { const p = st.pf; if (!p) return; const g = id => { const el = document.getElementById('up-' + id); return el ? el.value : undefined; };
+  if (g('bio') !== undefined) p.bio = g('bio'); if (g('website') !== undefined) p.website = g('website'); if (g('linkedin') !== undefined) p.linkedin = g('linkedin');
+  (PX[me.type] || []).forEach(([k]) => { const v = g('x-' + k); if (v !== undefined) p.extra[k] = v.trim(); });
+  const s = document.getElementById('up-show'); if (s) p.show = s.checked; }
+addEventListener('input', e => {
+  if (e.target.id === 'dir-q' && st.dirF) { st.dirF.q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#dir-q'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } return; }
+  if (e.target.closest('#pf')) { readPf(); const pv = $('.pf-prev'); if (pv) pv.innerHTML = '<p class="lbl">How members see you</p>' + dirCard(Object.assign({}, me, st.pf), true); return; } const f = e.target.closest('#form'); if (!f) return; readStep(f.dataset.k); const box = e.target.closest('.bad'); if (box) { box.classList.remove('bad'); const m = box.querySelector('.msg'); if (m) m.textContent = ''; } });
 addEventListener('change', e => { const f = e.target.closest('#form'); if (!f) return; readStep(f.dataset.k); if (f.dataset.k === 'join' && e.target.type === 'radio') { setAcc($('#app'), st.a.join.type); const l = document.querySelector('[data-f="org"] > span'); if (l) l.innerHTML = esc(TYPES[st.a.join.type].org) + ' <span class="req" aria-hidden="true">*</span>'; } });
 
 const AUTH_RE = /(^|&)(access_token|error_description|error_code)=/;
 let authReturn = AUTH_RE.test(location.hash.slice(1)) ? new URLSearchParams(location.hash.slice(1)) : null;
+async function startViewAs(id) {
+  if (!acctReady) { setTimeout(() => startViewAs(id), 300); return; }
+  if (!isHub || !sb) { location.hash = 'account'; return; }
+  st.route = 'account'; $('#app').innerHTML = loading();
+  const [p, r] = await Promise.all([sb.from('profiles').select('*').eq('id', id).maybeSingle(), sb.from('applications').select('ref,kind,status,created_at,answers').eq('user_id', id).order('created_at', { ascending: false })]);
+  if (!p.data) { location.hash = 'hub'; return; }
+  if (!st.viewAs) st.real = { me, apps };
+  me = profOf(p.data); apps = {}; (r.data || []).forEach(x => { apps[x.ref] = appOf(x); });
+  st.viewAs = { id }; st.pf = null; history.replaceState(null, '', location.pathname + '#account'); go();
+}
+function endViewAs() { if (st.real) { me = st.real.me; apps = st.real.apps; } st.viewAs = null; st.real = null; st.pf = null; location.hash = 'hub'; }
 function route() {
   const h = location.hash.slice(1);
   if (AUTH_RE.test(h)) { if (!authReturn) authReturn = new URLSearchParams(h); st.route = 'account'; render(); return; }
   if (h === 'welcome' && !st.onb) st.onb = { i: 0, a: Object.assign({}, (me && me.onboarding) || {}) };
-  const app = ['account', 'join', 'signin', 'check', 'reset', 'hub', 'welcome', 'projects'].includes(h) || h.startsWith('join-') || F[h];
+  if (h.startsWith('as-')) { startViewAs(h.slice(3)); return; }
+  if (h === 'profile') st.pf = null;
+  const app = ['account', 'join', 'signin', 'check', 'reset', 'hub', 'welcome', 'projects', 'profile', 'members'].includes(h) || h.startsWith('join-') || F[h];
   if (!h.startsWith('join') && st.a.join._edit) { st.a.join = {}; }
   if (app) { st.route = h; go(); }
   else { st.route = 'home'; render(); if (h && h !== 'home') { const el = document.getElementById(h); el && el.scrollIntoView(); } else scrollTo({ top: 0 }); }

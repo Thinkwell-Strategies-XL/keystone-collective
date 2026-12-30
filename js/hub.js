@@ -12,7 +12,7 @@
   var RUBRIC = [['problem', 'Clear problem'], ['need', 'Real community need'], ['contact', 'Weekly contact named'], ['safe', 'Safe setting'], ['finish', 'Finishable in one term']];
   var PRICING = [['projectFee', 'Project membership, per year', 'money'], ['anchorFee', 'Anchor membership, per year', 'money'], ['coordFee', 'Coordination fee, per project', 'money'], ['stipend', 'Stipend, per student', 'money'], ['foundingSlots', 'Founding partner spots', 'int'], ['foundingTaken', 'Founding spots taken', 'int']];
 
-  var H = { sb: null, tab: 'overview', apps: [], projects: [], pricing: {}, team: [], me: '', role: 'regional', filter: { kind: '', status: 'open' }, open: null, loaded: false, msg: '' };
+  var H = { sb: null, tab: 'overview', apps: [], projects: [], pricing: {}, team: [], members: [], mf: { status: 'submitted', kind: '' }, mopen: null, me: '', role: 'regional', filter: { kind: '', status: 'open' }, open: null, loaded: false, msg: '' };
 
   function pill(st) { var c = STATUS_C[st] || STATUS_C.new; return '<span class="hpill" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(STATUS_L[st] || st) + '</span>'; }
   function kindTag(k) { var d = KIND[k] || ['?', 'var(--ink)', 'var(--mist)']; return '<span class="hkind" style="--c:' + d[1] + ';--t:' + d[2] + '">' + esc(d[0]) + '</span>'; }
@@ -24,8 +24,10 @@
       sb.from('projects').select('*').order('created_at'),
       sb.from('settings').select('value').eq('key', 'pricing').maybeSingle(),
       sb.from('admin_emails').select('email,role,name,region,added_at').order('added_at'),
-      sb.auth.getUser()
+      sb.auth.getUser(),
+      sb.from('profiles').select('id,type,name,email,org,title,bio,website,linkedin,tags,extra,show_in_directory,profile_status,review_note,reviewed_at,onboarding,created_at').order('created_at', { ascending: false })
     ]);
+    H.members = (r[5] && r[5].data) || [];
     H.team = r[3].data || [];
     H.me = ((r[4].data && r[4].data.user && r[4].data.user.email) || '').toLowerCase();
     var mine = H.team.find(function (x) { return x.email === H.me; });
@@ -105,6 +107,37 @@
       '<div class="hsave"><button type="button" class="btn dark" id="hd-save" data-id="' + a.id + '">Save changes</button><span class="status" id="hd-msg" role="status"></span></div>' + addBank + '</aside>';
   }
 
+  var PST = { draft: ['Draft', '#EFE9DF', '#596070'], submitted: ['Waiting for review', '#FDF1D6', '#7A5A10'], live: ['Live', '#DFF0EC', '#1F6F6A'], changes: ['Changes requested', '#F7E3DA', '#B94A2A'] };
+  function ppill(s) { var c = PST[s] || PST.draft; return '<span class="hpill" style="background:' + c[1] + ';color:' + c[2] + '">' + esc(c[0]) + '</span>'; }
+  function membersView() {
+    var f = H.mf;
+    var list = H.members.filter(function (m) { return (!f.kind || m.type === f.kind) && (!f.status || m.profile_status === f.status); });
+    var chip = function (key, val, label) { return '<button type="button" class="hchip' + (f[key] === val ? ' on' : '') + '" data-mf="' + key + '" data-v="' + val + '">' + esc(label) + '</button>'; };
+    var cnt = function (s) { return H.members.filter(function (m) { return m.profile_status === s; }).length; };
+    var filters = '<div class="hfilters"><div>' + chip('kind', '', 'All types') + Object.keys(KIND).map(function (k) { return chip('kind', k, KIND[k][0]); }).join('') + '</div><div>' + chip('status', 'submitted', 'Needs review (' + cnt('submitted') + ')') + chip('status', 'live', 'Live (' + cnt('live') + ')') + chip('status', 'changes', 'Changes requested') + chip('status', 'draft', 'Draft') + chip('status', '', 'All') + '</div></div>';
+    var rows = list.map(function (m) {
+      return '<button type="button" class="hrow' + (H.mopen === m.id ? ' on' : '') + '" data-mopen="' + m.id + '"><span class="hr-main"><b>' + esc(m.org) + '</b><small>' + esc(m.name) + ' · joined ' + fmtDate(m.created_at) + '</small></span>' + kindTag(m.type) + ppill(m.profile_status) + '</button>';
+    }).join('');
+    var m = H.mopen && H.members.find(function (x) { return x.id === H.mopen; });
+    var detail = '';
+    if (m) {
+      var ex = m.extra || {}, ob = m.onboarding || {};
+      var dl = [['About', m.bio], ['Focus areas', (m.tags || []).join(', ')], ['Website', m.website], ['LinkedIn', m.linkedin]].concat(Object.keys(ex).map(function (k) { return [({ industry: 'Industry', hires: 'Hires for', programs: 'Programs or offices', serves: 'Who they serve', hoods: 'Neighborhoods', major: 'Major', grad: 'Graduation', skills: 'Skills' })[k] || k, ex[k]]; }))
+        .filter(function (x) { return x[1]; }).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('');
+      var obl = Object.keys(ob).filter(function (k) { return k !== 'skipped'; }).map(function (k) { return [].concat(ob[k]).join(', '); }).join(' · ');
+      var napps = H.apps.filter(function (a) { return a.profiles && a.profiles.email === m.email; }).length;
+      detail = '<aside class="hcard hdetail" aria-label="Member ' + esc(m.org) + '"><div class="hcard-h"><div>' + kindTag(m.type) + '<h2 style="margin-top:8px">' + esc(m.org) + '</h2><p class="muted" style="margin:2px 0 0">' + esc(m.name) + (m.title ? ' · ' + esc(m.title) : '') + '</p></div>' + ppill(m.profile_status) + '</div>' +
+        '<div class="hcontact"><a href="mailto:' + esc(m.email) + '">' + esc(m.email) + '</a><br><span class="muted">' + napps + ' application' + (napps === 1 ? '' : 's') + (m.type === 'student' && !m.show_in_directory ? ' · hidden from the directory by choice' : '') + '</span></div>' +
+        (dl ? '<dl class="rev hans">' + dl + '</dl>' : '<p class="muted pad">No public profile yet.</p>') +
+        (obl ? '<p class="muted" style="margin:0 22px 14px;font-size:14px"><b>Setup answers:</b> ' + esc(obl) + '</p>' : '') +
+        '<label class="fld" style="margin:0 22px"><span>Note to the member (shown if you request changes)</span><textarea id="mb-note" rows="3">' + esc(m.review_note || '') + '</textarea></label>' +
+        '<div class="hsave">' + (m.profile_status !== 'live' ? '<button type="button" class="btn dark" data-mset="live" data-id="' + m.id + '">Approve and make live</button>' : '<button type="button" class="btn ghost" data-mset="draft" data-id="' + m.id + '">Take offline</button>') +
+        '<button type="button" class="btn ghost" data-mset="changes" data-id="' + m.id + '">Request changes</button><a class="btn ghost" href="#as-' + m.id + '">View as this member</a><span class="status" id="mb-msg" role="status"></span></div></aside>';
+    }
+    return '<div class="hhead"><div><h1>Members</h1><p class="muted">Every account, its public profile and its review status. ' + list.length + ' shown.</p></div></div>' + filters +
+      '<div class="hsplit' + (detail ? ' has' : '') + '"><section class="hcard"><div class="htable">' + (rows || '<p class="muted pad">No members match these filters.</p>') + '</div></section>' + detail + '</div>';
+  }
+
   function projectsView() {
     var used = {}; H.apps.forEach(function (a) { if (a.project_id) used[a.project_id] = (used[a.project_id] || 0) + 1; });
     var rows = H.projects.map(function (p) {
@@ -173,16 +206,16 @@
   }
 
   /* ---------- Shell ---------- */
-  var TABS = [['overview', 'Overview'], ['apps', 'Applications'], ['teams', 'Teams'], ['projects', 'Project bank'], ['pricing', 'Pricing'], ['access', 'Team access']];
+  var TABS = [['overview', 'Overview'], ['apps', 'Applications'], ['members', 'Members'], ['teams', 'Teams'], ['projects', 'Project bank'], ['pricing', 'Pricing'], ['access', 'Team access']];
   function shell(inner) {
     var waiting = H.apps.filter(function (a) { return a.status === 'new' || a.status === 'in_review'; }).length;
     return '<div class="hub"><nav class="hnav" aria-label="Hub team">' + '<p class="hnav-h">Hub team<span>' + (H.role === 'owner' ? 'Owner' : 'Regional admin') + ' · Louisville</span></p>' + TABS.map(function (t) {
-      return '<button type="button" data-tab="' + t[0] + '"' + (H.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === 'apps' && waiting ? '<span class="hcount">' + waiting + '</span>' : '') + '</button>';
+      return '<button type="button" data-tab="' + t[0] + '"' + (H.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + (t[0] === 'apps' && waiting ? '<span class="hcount">' + waiting + '</span>' : '') + (t[0] === 'members' && H.members.some(function (m) { return m.profile_status === 'submitted'; }) ? '<span class="hcount">' + H.members.filter(function (m) { return m.profile_status === 'submitted'; }).length + '</span>' : '') + '</button>';
     }).join('') + '<a class="hback" href="#account">← My account</a></nav><div class="hmain">' + (H.msg ? '<p class="note">' + esc(H.msg) + '</p>' : '') + inner + '</div></div>';
   }
   function paint() {
     var el = document.getElementById('app'); if (!el || location.hash !== '#hub') return;
-    var v = H.tab === 'apps' ? appsView() : H.tab === 'teams' ? teamsView() : H.tab === 'projects' ? projectsView() : H.tab === 'pricing' ? pricingView() : H.tab === 'access' ? accessView() : overview();
+    var v = H.tab === 'members' ? membersView() : H.tab === 'apps' ? appsView() : H.tab === 'teams' ? teamsView() : H.tab === 'projects' ? projectsView() : H.tab === 'pricing' ? pricingView() : H.tab === 'access' ? accessView() : overview();
     el.innerHTML = shell(v);
   }
 
@@ -202,6 +235,18 @@
     if (t.dataset.tab) { H.tab = t.dataset.tab; H.open = null; H.editProject = null; paint(); window.scrollTo(0, 0); return; }
     if (t.dataset.goKind) { H.tab = 'apps'; H.filter = { kind: t.dataset.goKind, status: 'open' }; paint(); return; }
     if (t.dataset.f) { H.filter[t.dataset.f] = t.dataset.v; H.open = null; paint(); return; }
+    if (t.dataset.mf) { H.mf[t.dataset.mf] = t.dataset.v; paint(); return; }
+    if (t.dataset.mopen) { H.mopen = t.dataset.mopen; paint(); var md = document.querySelector('.hdetail'); if (md && window.innerWidth <= 1100) md.scrollIntoView({ block: 'start' }); return; }
+    if (t.dataset.mset) {
+      var mm = H.members.find(function (x) { return x.id === t.dataset.id; }), to = t.dataset.mset, note = (document.getElementById('mb-note') || {}).value || '', mmsg = document.getElementById('mb-msg');
+      if (to === 'changes' && !note.trim()) { mmsg.style.color = 'var(--err)'; mmsg.textContent = 'Add a note so they know what to change.'; return; }
+      t.disabled = true;
+      var up = { profile_status: to, reviewed_at: new Date().toISOString(), review_note: to === 'changes' ? note.trim() : null };
+      var ru = await sb.from('profiles').update(up).eq('id', mm.id).select('id').maybeSingle();
+      t.disabled = false;
+      if (ru.error || !ru.data) { mmsg.style.color = 'var(--err)'; mmsg.textContent = ru.error ? ru.error.message : 'Not saved.'; return; }
+      Object.assign(mm, up); paint(); return;
+    }
     if (t.dataset.open) { if (H.tab !== 'apps' && H.tab !== 'overview') H.filter = { kind: '', status: '' }; H.tab = 'apps'; H.open = t.dataset.open; paint(); var d = document.querySelector('.hdetail'); if (d && window.innerWidth <= 1100) d.scrollIntoView({ block: 'start' }); return; }
     if (t.hasAttribute('data-close')) { H.open = null; paint(); return; }
     if (t.id === 'hd-save') {
