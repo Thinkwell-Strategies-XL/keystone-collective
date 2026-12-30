@@ -6,6 +6,8 @@ import { Button, Card, Pill, Txt } from '@/components/ui';
 import { useAccount } from '@/lib/account';
 import { SUPPORT_EMAIL } from '@/lib/config';
 import { FLOWS, PROFILE_STATUS, SETUP, STATUS, TYPES, UPDATE_PREFS, firstName, fmtDate, greet } from '@/lib/data';
+import { loadDraft } from '@/lib/drafts';
+import { FORMS } from '@/lib/forms';
 import { nextStep } from '@/lib/next-step';
 import { supabase } from '@/lib/supabase';
 import { C, F, R, WIDE } from '@/lib/theme';
@@ -17,7 +19,8 @@ export default function Home() {
   const [updMsg, setUpdMsg] = useState('');
   if (!me) return null;
   const t = TYPES[me.type], fl = FLOWS[me.type];
-  const n = nextStep(me, apps, later);
+  const draft = loadDraft(me.id, me.type);
+  const n = nextStep(me, apps, later, draft.step, FORMS[me.type].steps.length);
   const steps = ['Create your account', 'Finish setup', ...fl.next.slice(1)];
   const mine = apps.filter((a) => a.kind === me.type);
   const ob = me.onboarding && !me.onboarding.skipped ? SETUP[me.type].flatMap((q) => me.onboarding![q.id] as string | string[]).filter(Boolean) as string[] : [];
@@ -46,6 +49,11 @@ export default function Home() {
         </View>
         <Txt k="h2">{n.h}</Txt>
         <Txt k="body">{n.p}</Txt>
+        {n.bar != null ? (
+          <View style={st.hbar} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: n.bar }} accessibilityLabel="Application progress">
+            <View style={[st.hbarIn, { width: `${n.bar}%`, backgroundColor: t.acc }]} />
+          </View>
+        ) : null}
         {n.ctas.length ? (
           <View style={st.ctas}>
             {n.ctas.map((c) => (
@@ -91,8 +99,8 @@ export default function Home() {
             </View>
           )) : (
             <>
-              <Txt k="muted">Not started yet.</Txt>
-              <Button label="Start" kind="link" icon="arrow" href="/application" />
+              <Txt k="muted">{n.bar != null ? `In progress: ${n.bar}% done.` : 'Not started yet.'}</Txt>
+              <Button label={n.bar != null ? 'Continue' : 'Start'} kind="link" icon="arrow" href="/application" />
             </>
           )}
         </Card>
@@ -158,6 +166,8 @@ const st = StyleSheet.create({
   hero: { backgroundColor: '#FFFFFF', borderRadius: R.xl, borderWidth: 1, borderColor: C.line, borderLeftWidth: 5, padding: 24, gap: 10 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tagT: { fontFamily: F.bold, fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' },
+  hbar: { height: 8, borderRadius: 4, backgroundColor: C.canvas, overflow: 'hidden', marginTop: 4 },
+  hbarIn: { height: 8, borderRadius: 4 },
   ctas: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 6 },
   trk: { gap: 14, marginTop: 4 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 12 },

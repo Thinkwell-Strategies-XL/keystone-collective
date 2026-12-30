@@ -75,7 +75,8 @@ export function Field({ label, required, hint, error, password, testID, half, ..
           placeholderTextColor="#9AA0AA"
           onFocus={(e) => { setFocus(true); input.onFocus?.(e); }}
           onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
-          style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as any)]}
+          style={[s.input, input.multiline && s.area, Platform.OS === 'web' && ({ outlineStyle: 'none' } as any)]}
+          textAlignVertical={input.multiline ? 'top' : undefined}
         />
         {password ? (
           <Pressable onPress={() => setShow(!show)} accessibilityRole="button" accessibilityLabel={show ? 'Hide password' : 'Show password'} hitSlop={8} style={s.pwT}>
@@ -97,17 +98,19 @@ export function Pill({ label, bg = C.canvas, fg = C.ink }: { label: string; bg?:
 }
 
 // A tappable option: a card for single choice, a checkbox-like card for many.
-export function Choice({ label, sub, on, onPress, acc = C.clay, multi, testID }: { label: string; sub?: string; on: boolean; onPress: () => void; acc?: string; multi?: boolean; testID?: string }) {
+export function Choice({ label, sub, kicker, price, on, onPress, acc = C.clay, multi, full, testID }: { label: string; sub?: string; kicker?: string; price?: string; on: boolean; onPress: () => void; acc?: string; multi?: boolean; full?: boolean; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
       testID={testID}
       accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={multi ? { checked: on } : { selected: on }}
-      style={({ pressed }) => [s.choice, on && { borderColor: acc, backgroundColor: '#FFFFFF' }, pressed && { opacity: 0.9 }]}
+      style={({ pressed }) => [s.choice, full && { flexBasis: '100%' }, on && { borderColor: acc, backgroundColor: '#FFFFFF' }, pressed && { opacity: 0.9 }]}
     >
       <View style={{ flex: 1 }}>
+        {kicker ? <Text style={s.kicker}>{kicker}</Text> : null}
         <Text style={s.choiceT}>{label}</Text>
+        {price ? <Text style={s.price}>{price}</Text> : null}
         {sub ? <Txt k="small" style={{ marginTop: 2 }}>{sub}</Txt> : null}
       </View>
       <View style={[s.tick, multi && { borderRadius: 6 }, on && { backgroundColor: acc, borderColor: acc }]}>
@@ -154,6 +157,7 @@ const s = StyleSheet.create({
   half: { flexGrow: 1, flexBasis: 240 },
   inWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: C.line, borderRadius: R.md, backgroundColor: '#FFFFFF' },
   inFocus: { borderColor: C.ink },
+  area: { minHeight: 110, paddingTop: 12, paddingBottom: 12, lineHeight: 22 },
   input: { flex: 1, minHeight: 48, paddingHorizontal: 14, fontFamily: F.regular, fontSize: 16, color: C.ink },
   pwT: { paddingHorizontal: 14, paddingVertical: 8 },
   pwTT: { fontFamily: F.semi, fontSize: 13, color: C.ink2 },
@@ -161,9 +165,51 @@ const s = StyleSheet.create({
   pill: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: R.pill },
   pillT: { fontFamily: F.semi, fontSize: 13 },
   choice: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: R.md, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.canvas, flexGrow: 1, flexBasis: 240 },
+  kicker: { fontFamily: F.bold, fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase', color: C.muted, marginBottom: 2 },
+  price: { fontFamily: F.xbold, fontSize: 18, color: C.ink, marginTop: 2 },
   choiceT: { fontFamily: F.semi, fontSize: 15, color: C.ink },
   tick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: C.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   notice: { padding: 12, borderRadius: R.md },
   noticeT: { fontFamily: F.medium, fontSize: 14, lineHeight: 20 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: R.pill, borderWidth: 1.5, borderColor: C.line, backgroundColor: '#FFFFFF' },
+  chipOn: { backgroundColor: C.ink, borderColor: C.ink },
+  chipT: { fontFamily: F.semi, fontSize: 14, color: C.ink },
+  empty: { alignItems: 'center', gap: 10, padding: 40, borderRadius: R.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: C.line, backgroundColor: '#FFFFFF' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, backgroundColor: C.canvas },
 });
+
+// A row of tappable pills: pick one (radio) or several (checkbox).
+export function Chips({ options, value, onChange, multi, label, required, error, testID }: {
+  options: string[]; value: string | string[] | undefined; onChange: (v: string | string[]) => void;
+  multi?: boolean; label?: string; required?: boolean; error?: string; testID?: string;
+}) {
+  const list = Array.isArray(value) ? value : [];
+  const on = (o: string) => (multi ? list.includes(o) : value === o);
+  const tap = (o: string) => onChange(multi ? (list.includes(o) ? list.filter((x) => x !== o) : [...list, o]) : o);
+  return (
+    <View style={{ gap: 8 }} accessibilityRole={multi ? undefined : 'radiogroup'} accessibilityLabel={label}>
+      {label ? <Txt k="label">{label}{required ? <Text style={{ color: C.clay }}> *</Text> : null}</Txt> : null}
+      <View style={s.chips}>
+        {options.map((o) => (
+          <Pressable key={o} onPress={() => tap(o)} accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={multi ? { checked: on(o) } : { selected: on(o) }}
+            testID={testID} style={StyleSheet.flatten([s.chip, on(o) && s.chipOn])}>
+            {multi && on(o) ? <Icon name="check" size={14} color="#FFFFFF" /> : null}
+            <Text style={[s.chipT, on(o) && { color: '#FFFFFF' }]}>{o}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {error ? <Txt k="small" style={{ color: C.err }} accessibilityLiveRegion="polite">{error}</Txt> : null}
+    </View>
+  );
+}
+
+export function Empty({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
+  return (
+    <View style={s.empty}>
+      <Txt k="h3" style={{ textAlign: 'center' }}>{title}</Txt>
+      {text ? <Txt k="muted" style={{ textAlign: 'center', maxWidth: 420 }}>{text}</Txt> : null}
+      {children}
+    </View>
+  );
+}

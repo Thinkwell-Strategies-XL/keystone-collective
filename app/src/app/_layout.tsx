@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccountProvider } from '@/lib/account';
+import { SiteProvider } from '@/lib/site';
 import { C } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -23,8 +24,10 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AccountProvider>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.canvas } }} />
+        <SiteProvider>
+          <StatusBar style="dark" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.canvas } }} />
+        </SiteProvider>
       </AccountProvider>
     </SafeAreaProvider>
   );

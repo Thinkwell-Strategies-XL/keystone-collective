@@ -5,9 +5,10 @@ import { FLOWS } from './data';
 import type { IconName } from '@/components/icon';
 
 export type Cta = { label: string; href?: Href; action?: 'later'; kind?: 'primary' | 'ghost' };
-export type Next = { stage: number; tag: string; icon?: IconName; h: string; p: string; ctas: Cta[] };
+export type Next = { stage: number; tag: string; icon?: IconName; h: string; p: string; ctas: Cta[]; bar?: number };
 
-export function nextStep(me: Profile, apps: Application[], profileLater: boolean): Next {
+// draftStep: how far they got in an unsent application on this device; totalSteps counts its steps.
+export function nextStep(me: Profile, apps: Application[], profileLater: boolean, draftStep = 0, totalSteps = 0): Next {
   const t = me.type, fl = FLOWS[t];
   const last = apps.filter((a) => a.kind === t).sort((x, y) => y.ts - x.ts)[0];
   const browse: Cta[] = t === 'university' ? [] : [{ label: t === 'community' ? 'See the project bank' : 'Browse open projects', href: '/projects', kind: 'ghost' }];
@@ -19,6 +20,11 @@ export function nextStep(me: Profile, apps: Application[], profileLater: boolean
       p: ch ? 'The Hub team asked for a few changes before your profile goes live.' : 'Your profile goes live to other Keystone members once the Hub team approves it. It takes about 3 minutes.',
       ctas: [{ label: ch ? 'Update profile' : 'Create my profile', href: '/profile' }, { label: 'Do this later', action: 'later', kind: 'ghost' }],
     };
+  }
+  const draft = !last && draftStep > 0 && draftStep < totalSteps - 1;
+  if (draft) {
+    const bar = Math.round((draftStep / (totalSteps - 1)) * 100);
+    return { stage: 2, tag: 'Pick up where you left off', h: 'Finish your application', p: `You’re on step ${draftStep + 1} of ${totalSteps - 1}. Your answers are saved on this device.`, bar, ctas: [{ label: 'Continue', href: '/application' }] };
   }
   if (!last) {
     return { stage: 2, tag: 'Your next step', h: fl.title, p: `About ${fl.minutes} minutes. It saves as you go, so you can stop and come back.`, ctas: [{ label: 'Start application', href: '/application' }, ...browse] };
